@@ -313,16 +313,7 @@ h2 {
     white-space: nowrap;
 }
 
-.expiry-table .title-cell a {
-    color: #e0e0e0;
-    text-decoration: none;
-    transition: color 0.15s ease;
-}
 
-.expiry-table .title-cell a:hover {
-    color: #e2b714;
-    text-decoration: underline;
-}
 
 .expiry-table .time-cell {
     white-space: nowrap;

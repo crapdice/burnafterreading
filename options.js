@@ -180,16 +180,13 @@ async function renderRecycleList() {
 
     for (const [entryId, entry] of entries) {
         const remaining = entry.deleteAt - now;
-        const titleText = entry.title ? escapeHtml(entry.title) : '<em style="color:#555">Untitled</em>';
-        const title = entry.url
-            ? `<a href="${escapeHtml(entry.url)}" target="_blank" rel="noopener noreferrer">${titleText}</a>`
-            : titleText;
+        const title = entry.title ? escapeHtml(entry.title) : '<em style="color:#555">Untitled</em>';
         const urgentClass = remaining < MS_PER_HOUR ? " urgent" : "";
         const urlAttr = entry.url ? ` title="${escapeHtml(entry.url)}"` : "";
 
         html += `
             <tr>
-                <td class="title-cell"${urlAttr}>${title}</td>
+                <td class="title-cell"${urlAttr}><a rel="noopener" target="_blank" href="${entry.url}">${title}</a></td>
             <td class="time-cell${urgentClass}" > ${formatTimeLeft(remaining)}</td >
                 <td><button class="btn restore-btn" data-restore-id="${entryId}">Restore</button></td>
             </tr > `;
