@@ -1,0 +1,44 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=320">
+  <title>ExpiryMarks</title>
+  <link rel="stylesheet" href="popup.css">
+</head>
+
+<body>
+  <div class="container">
+    <header>
+      <h1>ExpiryMarks</h1>
+      <p class="subtitle">Set expiration on current tab's bookmark</p>
+    </header>
+
+    <div id="status" class="status hidden"></div>
+
+    <section id="presets" class="presets">
+      <button data-duration="60000" class="preset-btn accent">⏱ 1 Min</button>
+      <button data-duration="86400000" class="preset-btn">1 Day</button>
+      <button data-duration="259200000" class="preset-btn">3 Days</button>
+      <button data-duration="604800000" class="preset-btn">7 Days</button>
+      <button data-duration="2592000000" class="preset-btn">30 Days</button>
+    </section>
+
+    <section class="custom-section">
+      <label for="customDays">Custom (days):</label>
+      <div class="custom-row">
+        <input type="number" id="customDays" min="1" max="365" value="14" />
+        <button id="customBtn" class="preset-btn accent">Set</button>
+      </div>
+    </section>
+
+    <footer>
+      <a href="options.html" target="_blank" id="optionsLink">⚙ Settings</a>
+    </footer>
+  </div>
+
+  <script src="popup.js" type="module"></script>
+</body>
+
+</html>

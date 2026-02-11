@@ -1,0 +1,186 @@
+/**
+ * background.js — Service worker entry point.
+ *
+ * Responsibilities:
+ *   1. Register context menu items.
+ *   2. Set up the recurring expiry sweep alarm.
+ *   3. Wire bookmark event listeners.
+ *   4. Handle context menu clicks.
+ *   5. Run recovery sweep on startup.
+ */
+
+import { getSettings, getExpirations, setExpiration, removeExpiration, getRecycleQueue } from "./lib/storage.js";
+import {
+    runSweep,
+    addExpiration,
+    handleBookmarkCreated,
+    handleBookmarkRemoved,
+} from "./lib/expiration.js";
+import { restoreFromRecycle } from "./lib/recycle.js";
+
+const ALARM_NAME = "expirySweep";
+const SWEEP_INTERVAL_MINUTES = 1;
+
+// ─── Context Menu Setup ─────────────────────────────────────
+
+const PRESET_LABELS = {
+    expire_1m: "⏱ Expire in 1 minute (TEST)",
+    expire_1d: "Expire in 1 day",
+    expire_3d: "Expire in 3 days",
+    expire_7d: "Expire in 7 days",
+    expire_30d: "Expire in 30 days",
+};
+
+const PRESET_DURATIONS = {
+    expire_1m: 60_000,
+    expire_1d: 86_400_000,
+    expire_3d: 259_200_000,
+    expire_7d: 604_800_000,
+    expire_30d: 2_592_000_000,
+};
+
+function registerContextMenus() {
+    chrome.contextMenus.removeAll(() => {
+        chrome.contextMenus.create({
+            id: "expirymarks_parent",
+            title: "ExpiryMarks",
+            contexts: ["page", "link"],
+        });
+
+        for (const [id, title] of Object.entries(PRESET_LABELS)) {
+            chrome.contextMenus.create({
+                id,
+                parentId: "expirymarks_parent",
+                title,
+                contexts: ["page", "link"],
+            });
+        }
+    });
+}
+
+// ─── Alarm Setup ────────────────────────────────────────────
+
+async function ensureAlarm() {
+    const existing = await chrome.alarms.get(ALARM_NAME);
+    if (!existing) {
+        chrome.alarms.create(ALARM_NAME, {
+            delayInMinutes: 1,
+            periodInMinutes: SWEEP_INTERVAL_MINUTES,
+        });
+    }
+}
+
+// ─── Event Listeners ────────────────────────────────────────
+
+// Alarm tick → run sweep.
+chrome.alarms.onAlarm.addListener(async (alarm) => {
+    if (alarm.name === ALARM_NAME) {
+        await runSweep();
+    }
+});
+
+// Context menu click → resolve bookmark by page URL, then add expiration.
+chrome.contextMenus.onClicked.addListener(async (info) => {
+    const durationMs = PRESET_DURATIONS[info.menuItemId];
+    if (!durationMs) return;
+
+    // Prefer the link URL (if right-clicked a link), otherwise the page URL.
+    const url = info.linkUrl || info.pageUrl;
+    if (!url) return;
+
+    const results = await chrome.bookmarks.search({ url });
+    if (results.length === 0) return; // Page is not bookmarked — ignore.
+
+    await addExpiration(results[0].id, durationMs);
+});
+
+// Bookmark created → auto-expiration rule.
+chrome.bookmarks.onCreated.addListener(async (id, bookmark) => {
+    await handleBookmarkCreated(id, bookmark);
+});
+
+// Bookmark removed → cleanup orphaned metadata.
+chrome.bookmarks.onRemoved.addListener(async (id) => {
+    await handleBookmarkRemoved(id);
+});
+
+// Bookmark moved → update originalParentId if still tracked.
+chrome.bookmarks.onMoved.addListener(async (id, moveInfo) => {
+    const expirations = await getExpirations();
+    const entry = expirations[id];
+    if (!entry) return;
+
+    // Update the stored parent to the new location.
+    await setExpiration(id, entry.expiresAt, moveInfo.parentId);
+});
+
+// ─── Install / Startup ─────────────────────────────────────
+
+chrome.runtime.onInstalled.addListener(async () => {
+    registerContextMenus();
+    await ensureAlarm();
+    // Run an immediate sweep to catch anything missed.
+    await runSweep();
+});
+
+chrome.runtime.onStartup.addListener(async () => {
+    registerContextMenus();
+    await ensureAlarm();
+    // Recovery sweep on browser restart.
+    await runSweep();
+});
+
+// ─── Message Handler (for popup / options communication) ────
+
+chrome.runtime.onMessage.addListener((message, _sender, sendResponse) => {
+    if (message.type === "ADD_EXPIRATION") {
+        addExpiration(message.bookmarkId, message.durationMs).then(() => {
+            sendResponse({ success: true });
+        });
+        return true; // async response
+    }
+
+    if (message.type === "RUN_SWEEP") {
+        runSweep().then((result) => {
+            sendResponse(result);
+        });
+        return true;
+    }
+
+    if (message.type === "GET_SETTINGS") {
+        getSettings().then((settings) => {
+            sendResponse(settings);
+        });
+        return true;
+    }
+
+    if (message.type === "GET_EXPIRATIONS") {
+        getExpirations().then((expirations) => {
+            sendResponse(expirations);
+        });
+        return true;
+    }
+
+    if (message.type === "REMOVE_EXPIRATION") {
+        removeExpiration(message.bookmarkId).then(() => {
+            sendResponse({ success: true });
+        });
+        return true;
+    }
+
+    if (message.type === "GET_RECYCLE_QUEUE") {
+        getRecycleQueue().then((queue) => {
+            sendResponse(queue);
+        });
+        return true;
+    }
+
+    if (message.type === "RESTORE_FROM_RECYCLE") {
+        restoreFromRecycle(message.entryId).then((bookmark) => {
+            sendResponse({ success: !!bookmark, bookmark });
+        });
+        return true;
+    }
+
+    return false;
+});

@@ -1,0 +1,378 @@
+* {
+    margin: 0;
+    padding: 0;
+    box-sizing: border-box;
+}
+
+body {
+    font-family: "Segoe UI", system-ui, -apple-system, sans-serif;
+    background: #111122;
+    color: #e0e0e0;
+    min-height: 100vh;
+}
+
+/* ─── Container ─────────────────────────────────── */
+
+.container {
+    max-width: 960px;
+    margin: 0 auto;
+    padding: 32px 24px;
+}
+
+/* ─── Header / Top Bar ──────────────────────────── */
+
+.top-bar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: 20px;
+    padding-bottom: 20px;
+    border-bottom: 1px solid #2d2d4a;
+}
+
+.logo-group {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+}
+
+.logo-icon {
+    width: 40px;
+    height: 40px;
+    border-radius: 10px;
+}
+
+h1 {
+    font-size: 20px;
+    font-weight: 700;
+    color: #e2b714;
+    line-height: 1.2;
+}
+
+.version {
+    font-size: 11px;
+    color: #555;
+    letter-spacing: 0.5px;
+}
+
+/* ─── Status ─────────────────────────────────────── */
+
+.status {
+    padding: 10px 12px;
+    border-radius: 8px;
+    font-size: 13px;
+    margin-bottom: 16px;
+}
+
+.status.success {
+    background: rgba(40, 167, 69, 0.12);
+    color: #5ae080;
+    border: 1px solid rgba(40, 167, 69, 0.25);
+}
+
+.status.error {
+    background: rgba(220, 53, 69, 0.12);
+    color: #ff6b7a;
+    border: 1px solid rgba(220, 53, 69, 0.25);
+}
+
+.hidden {
+    display: none;
+}
+
+/* ─── Two-Column Grid ───────────────────────────── */
+
+.grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 16px;
+    align-items: start;
+}
+
+.col-left,
+.col-right {
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+}
+
+/* ─── Cards ──────────────────────────────────────── */
+
+.card {
+    background: #1a1a2e;
+    border: 1px solid #2d2d4a;
+    border-radius: 12px;
+    padding: 18px;
+    transition: border-color 0.2s ease;
+}
+
+.card:hover {
+    border-color: #3d3d5c;
+}
+
+h2 {
+    font-size: 14px;
+    font-weight: 600;
+    color: #ccc;
+    margin-bottom: 6px;
+}
+
+.help {
+    font-size: 11px;
+    color: #666;
+    margin-bottom: 12px;
+    line-height: 1.4;
+}
+
+/* ─── Toggle Row ─────────────────────────────────── */
+
+.toggle-row {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    font-size: 13px;
+    cursor: pointer;
+    margin-bottom: 10px;
+}
+
+.toggle-row input[type="checkbox"] {
+    width: 16px;
+    height: 16px;
+    accent-color: #e2b714;
+}
+
+/* ─── Field Row ──────────────────────────────────── */
+
+.field-row {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    margin-top: 8px;
+}
+
+.field-row label {
+    font-size: 12px;
+    color: #999;
+    white-space: nowrap;
+}
+
+.field-row input[type="number"] {
+    width: 70px;
+    padding: 6px 8px;
+    border: 1px solid #2d2d4a;
+    border-radius: 6px;
+    background: #16213e;
+    color: #e0e0e0;
+    font-size: 13px;
+    outline: none;
+    transition: border-color 0.15s ease;
+}
+
+.field-row input[type="number"]:focus {
+    border-color: #e2b714;
+}
+
+/* ─── Buttons ────────────────────────────────────── */
+
+.btn {
+    padding: 8px 16px;
+    border: 1px solid #2d2d4a;
+    border-radius: 8px;
+    background: #16213e;
+    color: #d0d0d0;
+    font-size: 12px;
+    font-weight: 600;
+    cursor: pointer;
+    transition: all 0.15s ease;
+}
+
+.btn:hover {
+    background: #1f3060;
+    border-color: #e2b714;
+    color: #fff;
+}
+
+.btn:active {
+    transform: scale(0.97);
+}
+
+.btn.accent {
+    background: #e2b714;
+    color: #1a1a2e;
+    border-color: #e2b714;
+    font-size: 13px;
+    font-weight: 700;
+    padding: 10px 24px;
+    border-radius: 8px;
+}
+
+.btn.accent:hover {
+    background: #f0c830;
+    box-shadow: 0 0 12px rgba(226, 183, 20, 0.25);
+}
+
+.btn.secondary {
+    background: transparent;
+    border-color: #444;
+    color: #888;
+}
+
+.btn.secondary:hover {
+    border-color: #e2b714;
+    color: #e2b714;
+}
+
+.btn.small {
+    padding: 4px 10px;
+    font-size: 11px;
+}
+
+.btn.danger {
+    background: transparent;
+    border-color: #553333;
+    color: #ff6b7a;
+    padding: 3px 8px;
+    font-size: 10px;
+}
+
+.btn.danger:hover {
+    background: rgba(220, 53, 69, 0.15);
+    border-color: #ff6b7a;
+}
+
+.actions {
+    display: flex;
+    gap: 8px;
+    margin-top: 8px;
+}
+
+/* ─── Stats ──────────────────────────────────────── */
+
+.stats {
+    margin-top: 10px;
+    padding: 10px;
+    background: #0f0f1e;
+    border-radius: 6px;
+    font-size: 11px;
+    color: #888;
+    white-space: pre-wrap;
+    font-family: "Cascadia Code", "Fira Code", monospace;
+}
+
+/* ─── Card Header ────────────────────────────────── */
+
+.card-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: 4px;
+}
+
+.card-header h2 {
+    margin-bottom: 0;
+}
+
+/* ─── Expiration Table ───────────────────────────── */
+
+.expiry-table {
+    width: 100%;
+    border-collapse: collapse;
+    margin-top: 4px;
+}
+
+.expiry-table th {
+    text-align: left;
+    font-size: 10px;
+    font-weight: 600;
+    color: #666;
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+    padding: 6px 8px;
+    border-bottom: 1px solid #2d2d4a;
+}
+
+.expiry-table td {
+    font-size: 12px;
+    padding: 8px 8px;
+    border-bottom: 1px solid #1f1f35;
+    color: #ccc;
+}
+
+.expiry-table tr:last-child td {
+    border-bottom: none;
+}
+
+.expiry-table tr:hover td {
+    background: rgba(226, 183, 20, 0.04);
+}
+
+.expiry-table .title-cell {
+    max-width: 200px;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.expiry-table .title-cell a {
+    color: #e0e0e0;
+    text-decoration: none;
+    transition: color 0.15s ease;
+}
+
+.expiry-table .title-cell a:hover {
+    color: #e2b714;
+    text-decoration: underline;
+}
+
+.expiry-table .time-cell {
+    white-space: nowrap;
+    color: #e2b714;
+    font-weight: 600;
+    font-size: 11px;
+}
+
+.expiry-table .time-cell.urgent {
+    color: #ff6b7a;
+}
+
+/* ─── Restore & Danger Buttons ──────────────────── */
+
+.restore-btn {
+    background: transparent;
+    border-color: #2a5a3a;
+    color: #5ae080;
+    padding: 3px 10px;
+    font-size: 10px;
+}
+
+.restore-btn:hover {
+    background: rgba(40, 167, 69, 0.15);
+    border-color: #5ae080;
+}
+
+.restore-btn:disabled {
+    opacity: 0.4;
+    cursor: default;
+}
+
+.btn.danger {
+    background: transparent;
+    border-color: #553333;
+    color: #ff6b7a;
+    padding: 3px 8px;
+    font-size: 10px;
+}
+
+.btn.danger:hover {
+    background: rgba(220, 53, 69, 0.15);
+    border-color: #ff6b7a;
+}
+
+/* ─── Empty / Loading Messages ───────────────────── */
+
+.empty-msg {
+    font-size: 12px;
+    color: #555;
+    text-align: center;
+    padding: 12px 0;
+}
