@@ -63,6 +63,17 @@
                     </div>
                 </section>
 
+                <!-- Browser Integration -->
+                <section class="card">
+                    <h2>Browser Integration</h2>
+                    <p class="help">Manage how the extension interacts with your browser UI.</p>
+
+                    <label class="toggle-row">
+                        <input type="checkbox" id="contextMenuEnabled" checked />
+                        <span>Show "Burn After Reading" in right-click context menu</span>
+                    </label>
+                </section>
+
                 <!-- Saved Configuration (live readout from storage) -->
                 <section class="card config-readout-card">
                     <h2>Saved Configuration</h2>
@@ -75,6 +86,10 @@
                         <div class="config-row">
                             <dt>Recycle Folder</dt>
                             <dd id="cfgRecycle">—</dd>
+                        </div>
+                        <div class="config-row">
+                            <dt>Context Menu</dt>
+                            <dd id="cfgContextMenu">—</dd>
                         </div>
                     </dl>
                 </section>

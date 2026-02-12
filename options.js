@@ -23,6 +23,8 @@ const bulkDeleteBtn = document.getElementById("bulkDelete");
 const saveBtn = document.getElementById("saveBtn");
 const cfgDefaultExp = document.getElementById("cfgDefaultExp");
 const cfgRecycle = document.getElementById("cfgRecycle");
+const cfgContextMenu = document.getElementById("cfgContextMenu");
+const contextMenuEnabled = document.getElementById("contextMenuEnabled");
 
 // Diagnostics Collapsible
 const diagnosticsHeader = document.getElementById("diagnosticsHeader");
@@ -308,6 +310,7 @@ async function loadSettings() {
     defaultDays.value = Math.round(settings.defaultDurationMs / MS_PER_DAY);
     recycleEnabled.checked = settings.recycleEnabled;
     recycleDays.value = Math.round(settings.recycleDurationMs / MS_PER_DAY);
+    contextMenuEnabled.checked = settings.contextMenuEnabled !== false; // handle migration case
 
     toggleVisibility();
 }
@@ -332,6 +335,7 @@ async function autoSave() {
         defaultDurationMs: days * MS_PER_DAY,
         recycleEnabled: recycleEnabled.checked,
         recycleDurationMs: rDays * MS_PER_DAY,
+        contextMenuEnabled: contextMenuEnabled.checked,
     };
 
     const result = await chrome.storage.local.get("settings");
@@ -416,6 +420,13 @@ async function renderConfigReadout() {
     } else {
         cfgRecycle.innerHTML = `<span class="cfg-off">OFF</span>`;
     }
+
+    // Context Menu
+    if (settings.contextMenuEnabled !== false) {
+        cfgContextMenu.innerHTML = `<span class="cfg-on">ON</span>`;
+    } else {
+        cfgContextMenu.innerHTML = `<span class="cfg-off">OFF</span>`;
+    }
 }
 
 // Update config readout whenever storage changes.
@@ -434,6 +445,9 @@ defaultEnabled.addEventListener("change", () => {
 });
 recycleEnabled.addEventListener("change", () => {
     toggleVisibility();
+    autoSave();
+});
+contextMenuEnabled.addEventListener("change", () => {
     autoSave();
 });
 

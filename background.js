@@ -41,8 +41,12 @@ const PRESET_DURATIONS = {
     expire_30d: 2_592_000_000,
 };
 
-function registerContextMenus() {
+async function registerContextMenus() {
+    const settings = await getSettings();
+
     chrome.contextMenus.removeAll(() => {
+        if (settings.contextMenuEnabled === false) return;
+
         chrome.contextMenus.create({
             id: "burn_after_reading_parent",
             title: "Burn After Reading",
@@ -136,6 +140,13 @@ chrome.runtime.onStartup.addListener(async () => {
     await ensureAlarm();
     // Recovery sweep on browser restart.
     await runSweep();
+});
+
+// Watch for context menu toggle.
+chrome.storage.onChanged.addListener((changes) => {
+    if (changes.settings) {
+        registerContextMenus();
+    }
 });
 
 // ─── Message Handler (for popup / options communication) ────
