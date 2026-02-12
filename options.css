@@ -25,6 +25,7 @@ body {
     display: flex;
     align-items: center;
     justify-content: space-between;
+    gap: 12px;
     margin-bottom: 20px;
     padding-bottom: 20px;
     border-bottom: 1px solid #2d2d4a;
@@ -53,6 +54,19 @@ h1 {
     font-size: 11px;
     color: #555;
     letter-spacing: 0.5px;
+}
+
+/* ─── Auto-Save Status ───────────────────────────── */
+
+.auto-save-status {
+    font-size: 11px;
+    color: #555;
+    letter-spacing: 0.5px;
+    transition: color 0.3s ease;
+}
+
+.auto-save-status.saved {
+    color: #5ae080;
 }
 
 /* ─── Status ─────────────────────────────────────── */
@@ -366,4 +380,67 @@ h2 {
     color: #555;
     text-align: center;
     padding: 12px 0;
+}
+
+/* ─── Bulk Actions ───────────────────────────────── */
+
+.bulk-actions {
+    display: flex;
+    gap: 6px;
+}
+
+/* ─── Action Cell (Delete + Restore side by side) ── */
+
+.action-cell {
+    display: flex;
+    gap: 4px;
+    align-items: center;
+    justify-content: flex-end;
+    white-space: nowrap;
+}
+
+/* ─── Save Row ───────────────────────────────────── */
+
+.save-row {
+    display: flex;
+    justify-content: flex-end;
+}
+
+/* ─── Config Readout Card ────────────────────────── */
+
+.config-readout {
+    margin: 0;
+}
+
+.config-row {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 8px 0;
+    border-bottom: 1px solid #1f1f35;
+}
+
+.config-row:last-child {
+    border-bottom: none;
+}
+
+.config-row dt {
+    font-size: 12px;
+    color: #999;
+    font-weight: 500;
+}
+
+.config-row dd {
+    font-size: 12px;
+    font-weight: 600;
+    color: #e0e0e0;
+    margin: 0;
+}
+
+.config-row dd .cfg-on {
+    color: #5ae080;
+}
+
+.config-row dd .cfg-off {
+    color: #ff6b7a;
 }

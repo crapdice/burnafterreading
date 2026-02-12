@@ -92,7 +92,7 @@ async function setExpiration(durationMs) {
         showStatus(statusText, "success");
     } catch (err) {
         showStatus("Failed to set expiration.", "error");
-        console.error("ExpiryMarks popup error:", err);
+        console.error("Burn After Reading popup error:", err);
     }
 }
 
@@ -125,6 +125,9 @@ customDays.addEventListener("keydown", (e) => {
 // ─── Init ───────────────────────────────────────────────────
 
 (async () => {
+    // Clear any expiration badge when the user opens the popup.
+    chrome.action.setBadgeText({ text: "" });
+
     activeBookmarkId = await resolveBookmark();
 
     if (activeBookmarkId) {
@@ -138,14 +141,41 @@ customDays.addEventListener("keydown", (e) => {
             const remaining = exp.expiresAt - Date.now();
 
             if (remaining > 0) {
-                const daysLeft = Math.ceil(remaining / 86_400_000);
-                showStatus(
-                    `Active: expires in ${daysLeft} day${daysLeft > 1 ? "s" : ""}`,
-                    "info"
-                );
+                const MS_PER_DAY = 86_400_000;
+                const MS_PER_HOUR = 3_600_000;
+                const MS_PER_MIN = 60_000;
+
+                let timeText;
+                if (remaining >= MS_PER_DAY) {
+                    const days = Math.floor(remaining / MS_PER_DAY);
+                    const hours = Math.floor((remaining % MS_PER_DAY) / MS_PER_HOUR);
+                    timeText = `${days}d ${hours}h`;
+                } else if (remaining >= MS_PER_HOUR) {
+                    const hours = Math.floor(remaining / MS_PER_HOUR);
+                    const mins = Math.floor((remaining % MS_PER_HOUR) / MS_PER_MIN);
+                    timeText = `${hours}h ${mins}m`;
+                } else if (remaining >= MS_PER_MIN) {
+                    const mins = Math.floor(remaining / MS_PER_MIN);
+                    timeText = `${mins}m`;
+                } else {
+                    timeText = "less than 1 minute";
+                }
+
+                showStatus(`Active: expires in ${timeText}`, "info");
             } else {
-                showStatus("Expiration pending sweep.", "info");
+                // Already expired — trigger a sweep immediately instead of stalling.
+                showStatus("Expiring now…", "info");
+                await chrome.runtime.sendMessage({ type: "RUN_SWEEP" });
+                // Bookmark should now be gone; re-check.
+                const results = await chrome.bookmarks.search({ url: (await chrome.tabs.query({ active: true, currentWindow: true }))[0]?.url });
+                if (results.length === 0) {
+                    showStatus("✓ Bookmark has been expired.", "success");
+                    activeBookmarkId = null;
+                } else {
+                    showStatus("Expiration processed.", "info");
+                }
             }
         }
     }
 })();
+

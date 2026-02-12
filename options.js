@@ -1,10 +1,3 @@
-/**
- * options.js — Settings page logic.
- *
- * Loads current settings, renders active expirations & recycle queue,
- * and provides diagnostic actions.
- */
-
 const MS_PER_DAY = 86_400_000;
 const MS_PER_HOUR = 3_600_000;
 const MS_PER_MIN = 60_000;
@@ -17,7 +10,7 @@ const defaultDurationRow = document.getElementById("defaultDurationRow");
 const recycleEnabled = document.getElementById("recycleEnabled");
 const recycleDays = document.getElementById("recycleDays");
 const recycleDurationRow = document.getElementById("recycleDurationRow");
-const saveBtn = document.getElementById("saveBtn");
+const autoSaveStatus = document.getElementById("autoSaveStatus");
 const runSweepBtn = document.getElementById("runSweep");
 const viewStatsBtn = document.getElementById("viewStats");
 const statsOutput = document.getElementById("statsOutput");
@@ -25,6 +18,12 @@ const statusEl = document.getElementById("status");
 const expirationListEl = document.getElementById("expirationList");
 const recycleListEl = document.getElementById("recycleList");
 const refreshListBtn = document.getElementById("refreshList");
+const recycleBulkActions = document.getElementById("recycleBulkActions");
+const bulkRestoreBtn = document.getElementById("bulkRestore");
+const bulkDeleteBtn = document.getElementById("bulkDelete");
+const saveBtn = document.getElementById("saveBtn");
+const cfgDefaultExp = document.getElementById("cfgDefaultExp");
+const cfgRecycle = document.getElementById("cfgRecycle");
 
 // ─── Status ─────────────────────────────────────────────────
 
@@ -33,6 +32,17 @@ function showStatus(text, type = "success") {
     statusEl.className = `status ${type}`;
     statusEl.classList.remove("hidden");
     setTimeout(() => statusEl.classList.add("hidden"), 3000);
+}
+
+let autoSaveTimer = null;
+function flashAutoSave() {
+    autoSaveStatus.textContent = "✓ Saved";
+    autoSaveStatus.classList.add("saved");
+    clearTimeout(autoSaveTimer);
+    autoSaveTimer = setTimeout(() => {
+        autoSaveStatus.textContent = "Settings auto-save";
+        autoSaveStatus.classList.remove("saved");
+    }, 2000);
 }
 
 // ─── Time Formatting ────────────────────────────────────────
@@ -46,7 +56,8 @@ function formatTimeLeft(ms) {
 
     if (days > 0) return `${days}d ${hours}h`;
     if (hours > 0) return `${hours}h ${mins}m`;
-    return `${mins}m`;
+    if (mins > 0) return `${mins}m`;
+    return "< 1m";
 }
 
 // ─── Resolve Bookmark Info ──────────────────────────────────
@@ -78,7 +89,7 @@ async function resolveBookmark(bookmarkId) {
 
 // ─── Render Active Expirations ──────────────────────────────
 
-async function renderExpirationList() {
+async function renderExpirationList(skipSweep = false) {
     const expirations = (await chrome.runtime.sendMessage({
         type: "GET_EXPIRATIONS",
     })) || {};
@@ -91,8 +102,22 @@ async function renderExpirationList() {
         return;
     }
 
-    // Sort by soonest expiry first.
     const now = Date.now();
+
+    // If any entries are past due, trigger an immediate sweep rather
+    // than displaying stale "Expired" text while waiting for the alarm.
+    // skipSweep prevents infinite recursion if the sweep can't remove an entry.
+    if (!skipSweep) {
+        const hasExpired = entries.some(([, entry]) => now >= entry.expiresAt);
+        if (hasExpired) {
+            await chrome.runtime.sendMessage({ type: "RUN_SWEEP" });
+            renderExpirationList(true);
+            renderRecycleList();
+            return;
+        }
+    }
+
+    // Sort by soonest expiry first.
     entries.sort((a, b) => a[1].expiresAt - b[1].expiresAt);
 
     // Resolve all bookmark details in parallel.
@@ -161,8 +186,12 @@ async function renderRecycleList() {
     if (entries.length === 0) {
         recycleListEl.innerHTML =
             '<p class="empty-msg">Recycle queue is empty.</p>';
+        recycleBulkActions.classList.add("hidden");
         return;
     }
+
+    // Show bulk action buttons when there are items.
+    recycleBulkActions.classList.remove("hidden");
 
     const now = Date.now();
     entries.sort((a, b) => a[1].deleteAt - b[1].deleteAt);
@@ -187,9 +216,12 @@ async function renderRecycleList() {
         html += `
             <tr>
                 <td class="title-cell"${urlAttr}><a rel="noopener" target="_blank" href="${entry.url}">${title}</a></td>
-            <td class="time-cell${urgentClass}" > ${formatTimeLeft(remaining)}</td >
-                <td><button class="btn restore-btn" data-restore-id="${entryId}">Restore</button></td>
-            </tr > `;
+                <td class="time-cell${urgentClass}">${formatTimeLeft(remaining)}</td>
+                <td class="action-cell">
+                    <button class="btn danger small" data-delete-id="${entryId}" title="Delete permanently">✕</button>
+                    <button class="btn restore-btn" data-restore-id="${entryId}">Restore</button>
+                </td>
+            </tr>`;
     }
 
     html += "</tbody></table>";
@@ -216,6 +248,22 @@ async function renderRecycleList() {
             renderRecycleList();
         });
     });
+
+    // Wire individual delete buttons.
+    recycleListEl.querySelectorAll("[data-delete-id]").forEach((btn) => {
+        btn.addEventListener("click", async () => {
+            const entryId = btn.dataset.deleteId;
+            btn.disabled = true;
+
+            await chrome.runtime.sendMessage({
+                type: "DELETE_FROM_RECYCLE",
+                entryId,
+            });
+
+            showStatus("✓ Entry permanently deleted.");
+            renderRecycleList();
+        });
+    });
 }
 
 // ─── Helpers ────────────────────────────────────────────────
@@ -239,21 +287,20 @@ async function loadSettings() {
     toggleVisibility();
 }
 
-// ─── Save Settings ──────────────────────────────────────────
+// ─── Auto-Save Settings ─────────────────────────────────────
 
-async function saveSettings() {
+/**
+ * Reads the current form state, validates, and persists to storage.
+ * Called automatically on checkbox toggle (change) and number field
+ * blur/enter (change event — NOT input, so partial typing is safe).
+ */
+async function autoSave() {
     const days = parseInt(defaultDays.value, 10);
     const rDays = parseInt(recycleDays.value, 10);
 
-    if (isNaN(days) || days < 1 || days > 365) {
-        showStatus("Default duration must be 1–365 days.", "error");
-        return;
-    }
-
-    if (isNaN(rDays) || rDays < 1 || rDays > 90) {
-        showStatus("Recycle duration must be 1–90 days.", "error");
-        return;
-    }
+    // Silently skip if values are out of range — user may still be editing.
+    if (isNaN(days) || days < 1 || days > 365) return;
+    if (isNaN(rDays) || rDays < 1 || rDays > 90) return;
 
     const payload = {
         defaultExpirationEnabled: defaultEnabled.checked,
@@ -266,7 +313,7 @@ async function saveSettings() {
     const current = result.settings || {};
     const merged = { ...current, ...payload };
     await chrome.storage.local.set({ settings: merged });
-    showStatus("✓ Settings saved.");
+    flashAutoSave();
 }
 
 // ─── Toggle Field Visibility ────────────────────────────────
@@ -319,11 +366,63 @@ async function viewStats() {
     statsOutput.classList.remove("hidden");
 }
 
+// ─── Config Readout ─────────────────────────────────────────
+
+/**
+ * Renders the "Saved Configuration" card from the persisted
+ * settings in chrome.storage.local. This is the ground truth
+ * — not the form field values.
+ */
+async function renderConfigReadout() {
+    const settings = await chrome.runtime.sendMessage({ type: "GET_SETTINGS" });
+
+    // Default Expiration
+    if (settings.defaultExpirationEnabled) {
+        const days = Math.round(settings.defaultDurationMs / MS_PER_DAY);
+        cfgDefaultExp.innerHTML = `<span class="cfg-on">ON</span> — ${days} day${days !== 1 ? "s" : ""}`;
+    } else {
+        cfgDefaultExp.innerHTML = `<span class="cfg-off">OFF</span>`;
+    }
+
+    // Recycle Folder
+    if (settings.recycleEnabled) {
+        const days = Math.round(settings.recycleDurationMs / MS_PER_DAY);
+        cfgRecycle.innerHTML = `<span class="cfg-on">ON</span> — bookmarks burn in ${days} day${days !== 1 ? "s" : ""}`;
+    } else {
+        cfgRecycle.innerHTML = `<span class="cfg-off">OFF</span>`;
+    }
+}
+
+// Update config readout whenever storage changes.
+chrome.storage.onChanged.addListener((changes) => {
+    if (changes.settings) {
+        renderConfigReadout();
+    }
+});
+
 // ─── Event Wiring ───────────────────────────────────────────
 
-defaultEnabled.addEventListener("change", toggleVisibility);
-recycleEnabled.addEventListener("change", toggleVisibility);
-saveBtn.addEventListener("click", saveSettings);
+// Auto-save: checkboxes fire immediately on toggle.
+defaultEnabled.addEventListener("change", () => {
+    toggleVisibility();
+    autoSave();
+});
+recycleEnabled.addEventListener("change", () => {
+    toggleVisibility();
+    autoSave();
+});
+
+// Auto-save: number fields fire on blur or Enter (change event),
+// NOT on every keystroke (input event), so partial typing is safe.
+defaultDays.addEventListener("change", autoSave);
+recycleDays.addEventListener("change", autoSave);
+
+// Explicit save button (redundancy for users who prefer clicking save).
+saveBtn.addEventListener("click", async () => {
+    await autoSave();
+    showStatus("✓ Settings saved.");
+});
+
 runSweepBtn.addEventListener("click", doRunSweep);
 viewStatsBtn.addEventListener("click", viewStats);
 refreshListBtn.addEventListener("click", () => {
@@ -331,8 +430,50 @@ refreshListBtn.addEventListener("click", () => {
     renderRecycleList();
 });
 
+bulkRestoreBtn.addEventListener("click", async () => {
+    bulkRestoreBtn.disabled = true;
+    bulkRestoreBtn.textContent = "Restoring...";
+
+    const result = await chrome.runtime.sendMessage({ type: "BULK_RESTORE_RECYCLE" });
+
+    if (result && result.success) {
+        showStatus(`✓ Restored ${result.restored} of ${result.total} bookmarks.`);
+    } else {
+        showStatus("Bulk restore failed.", "error");
+    }
+
+    bulkRestoreBtn.disabled = false;
+    bulkRestoreBtn.textContent = "↩ Restore All";
+    renderRecycleList();
+    renderExpirationList();
+});
+
+bulkDeleteBtn.addEventListener("click", async () => {
+    bulkDeleteBtn.disabled = true;
+    bulkDeleteBtn.textContent = "Deleting...";
+
+    await chrome.runtime.sendMessage({ type: "BULK_DELETE_RECYCLE" });
+
+    showStatus("✓ Recycle queue permanently cleared.");
+    bulkDeleteBtn.disabled = false;
+    bulkDeleteBtn.textContent = "✕ Delete All";
+    renderRecycleList();
+});
+
+// ─── Auto-Refresh ───────────────────────────────────────────
+// Refresh the live data panels every 15 seconds so the user
+// always sees current state without needing to click Refresh.
+
+const AUTO_REFRESH_MS = 15_000;
+setInterval(() => {
+    renderExpirationList();
+    renderRecycleList();
+}, AUTO_REFRESH_MS);
+
 // ─── Init ───────────────────────────────────────────────────
 
 loadSettings();
+renderConfigReadout();
 renderExpirationList();
 renderRecycleList();
+

@@ -9,17 +9,19 @@
  *   5. Run recovery sweep on startup.
  */
 
-import { getSettings, getExpirations, setExpiration, removeExpiration, getRecycleQueue } from "./lib/storage.js";
+import { getSettings, getExpirations, setExpiration, removeExpiration, getRecycleQueue, clearRecycleQueue, removeFromRecycleQueue } from "./lib/storage.js";
 import {
     runSweep,
     addExpiration,
     handleBookmarkCreated,
     handleBookmarkRemoved,
+    isSweepInProgress,
+    BADGE_CLEAR_ALARM,
 } from "./lib/expiration.js";
 import { restoreFromRecycle } from "./lib/recycle.js";
 
 const ALARM_NAME = "expirySweep";
-const SWEEP_INTERVAL_MINUTES = 1;
+const SWEEP_INTERVAL_MINUTES = 0.5; // 30 seconds — Chrome MV3 minimum
 
 // ─── Context Menu Setup ─────────────────────────────────────
 
@@ -42,15 +44,15 @@ const PRESET_DURATIONS = {
 function registerContextMenus() {
     chrome.contextMenus.removeAll(() => {
         chrome.contextMenus.create({
-            id: "expirymarks_parent",
-            title: "ExpiryMarks",
+            id: "burn_after_reading_parent",
+            title: "Burn After Reading",
             contexts: ["page", "link"],
         });
 
         for (const [id, title] of Object.entries(PRESET_LABELS)) {
             chrome.contextMenus.create({
                 id,
-                parentId: "expirymarks_parent",
+                parentId: "burn_after_reading_parent",
                 title,
                 contexts: ["page", "link"],
             });
@@ -76,6 +78,9 @@ async function ensureAlarm() {
 chrome.alarms.onAlarm.addListener(async (alarm) => {
     if (alarm.name === ALARM_NAME) {
         await runSweep();
+    }
+    if (alarm.name === BADGE_CLEAR_ALARM) {
+        chrome.action.setBadgeText({ text: "" });
     }
 });
 
@@ -105,7 +110,10 @@ chrome.bookmarks.onRemoved.addListener(async (id) => {
 });
 
 // Bookmark moved → update originalParentId if still tracked.
+// Skipped during sweep to prevent read-modify-write races on the expirations map.
 chrome.bookmarks.onMoved.addListener(async (id, moveInfo) => {
+    if (isSweepInProgress()) return;
+
     const expirations = await getExpirations();
     const entry = expirations[id];
     if (!entry) return;
@@ -178,6 +186,34 @@ chrome.runtime.onMessage.addListener((message, _sender, sendResponse) => {
     if (message.type === "RESTORE_FROM_RECYCLE") {
         restoreFromRecycle(message.entryId).then((bookmark) => {
             sendResponse({ success: !!bookmark, bookmark });
+        });
+        return true;
+    }
+
+    if (message.type === "BULK_RESTORE_RECYCLE") {
+        (async () => {
+            const queue = await getRecycleQueue();
+            const entryIds = Object.keys(queue);
+            let restored = 0;
+            for (const entryId of entryIds) {
+                const result = await restoreFromRecycle(entryId);
+                if (result) restored++;
+            }
+            sendResponse({ success: true, restored, total: entryIds.length });
+        })();
+        return true;
+    }
+
+    if (message.type === "BULK_DELETE_RECYCLE") {
+        clearRecycleQueue().then(() => {
+            sendResponse({ success: true });
+        });
+        return true;
+    }
+
+    if (message.type === "DELETE_FROM_RECYCLE") {
+        removeFromRecycleQueue(message.entryId).then(() => {
+            sendResponse({ success: true });
         });
         return true;
     }

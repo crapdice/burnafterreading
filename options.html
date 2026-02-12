@@ -4,7 +4,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>ExpiryMarks Settings</title>
+    <title>Burn After Reading Settings</title>
     <link rel="stylesheet" href="options.css">
 </head>
 
@@ -14,13 +14,14 @@
         <!-- ─── Header ─────────────────────────────────── -->
         <header class="top-bar">
             <div class="logo-group">
-                <img src="icons/bomb_48.png" alt="ExpiryMarks" class="logo-icon" />
+                <img src="icons/bomb_48.png" alt="Burn After Reading" class="logo-icon" />
                 <div>
-                    <h1>ExpiryMarks</h1>
+                    <h1>Burn After Reading</h1>
                     <span class="version">v0.1.0</span>
                 </div>
             </div>
-            <button id="saveBtn" class="btn accent">Save Settings</button>
+            <span id="autoSaveStatus" class="auto-save-status">Settings auto-save</span>
+            <button id="saveBtn" class="btn accent small">Save Settings</button>
         </header>
 
         <div id="status" class="status hidden"></div>
@@ -63,6 +64,22 @@
                     </div>
                 </section>
 
+                <!-- Saved Configuration (live readout from storage) -->
+                <section class="card config-readout-card">
+                    <h2>Saved Configuration</h2>
+                    <p class="help">Live view of persisted settings. Updates automatically.</p>
+                    <dl id="configReadout" class="config-readout">
+                        <div class="config-row">
+                            <dt>Default Expiration</dt>
+                            <dd id="cfgDefaultExp">—</dd>
+                        </div>
+                        <div class="config-row">
+                            <dt>Recycle Folder</dt>
+                            <dd id="cfgRecycle">—</dd>
+                        </div>
+                    </dl>
+                </section>
+
                 <!-- Diagnostics -->
                 <section class="card">
                     <h2>Diagnostics</h2>
@@ -93,6 +110,12 @@
                 <section class="card">
                     <div class="card-header">
                         <h2>Recycle Queue</h2>
+                        <div class="bulk-actions hidden" id="recycleBulkActions">
+                            <button id="bulkDelete" class="btn danger small"
+                                title="Permanently delete all recycled entries">✕ Delete All</button>
+                            <button id="bulkRestore" class="btn restore-btn small"
+                                title="Restore all recycled bookmarks">↩ Restore All</button>
+                        </div>
                     </div>
                     <p class="help">Bookmarks awaiting permanent deletion.</p>
                     <div id="recycleList">

@@ -1,4 +1,4 @@
-# ExpiryMarks — Architecture Reference
+# Burn After Reading — Architecture Reference
 
 > **Version:** 0.1.0
 > **Manifest:** V3
@@ -13,7 +13,7 @@
 | `bookmarks`     | Read, create, move, delete bookmarks. Listen to bookmark events.    |
 | `storage`       | Persist expiration metadata, recycle queue, settings locally.       |
 | `alarms`        | Schedule the recurring 5-minute sweep alarm.                        |
-| `contextMenus`  | Right-click → "ExpiryMarks" → preset duration submenus.            |
+| `contextMenus`  | Right-click → "Burn After Reading" → preset duration submenus.     |
 
 **Not requested:** `tabs`, `scripting`, `host_permissions`, `identity`, `webRequest`.
 
@@ -92,7 +92,7 @@ Single repeating alarm: `expirySweep`, every **1 minute**.
 5. After grace period, queue entry is silently purged (no bookmark ops needed)
 ```
 
-**Note:** There is no "ExpiryMarks Recycle" bookmark folder. The recycle queue
+**Note:** There is no "Burn After Reading Recycle" bookmark folder. The recycle queue
 is entirely metadata in `chrome.storage.local`.
 
 ---
@@ -100,7 +100,7 @@ is entirely metadata in `chrome.storage.local`.
 ## File Structure
 
 ```
-plasma-glenn/
+burn-after-reading/
 ├── manifest.json         # Manifest V3
 ├── background.js         # Service worker — alarms, menus, listeners
 ├── popup.html/js/css     # Quick-action presets for active tab
@@ -151,5 +151,5 @@ plasma-glenn/
 - ❌ Tab tracking
 - ❌ Complex dashboard UI
 - ❌ Import/export functionality
-- ❌ Undo/restore from recycle
+- ❌ Undo notification toast (manual restore via options ONLY)
 - ❌ Notification system
