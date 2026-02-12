@@ -283,7 +283,7 @@ async function renderRecycleList() {
 
             emberizeRemoval(row, async () => {
                 await chrome.runtime.sendMessage({
-                    type: "REMOVE_FROM_RECYCLE",
+                    type: "DELETE_FROM_RECYCLE",
                     entryId,
                 });
                 showStatus("✓ Entry permanently deleted.");
@@ -467,6 +467,25 @@ viewStatsBtn.addEventListener("click", viewStats);
 refreshListBtn.addEventListener("click", () => {
     renderExpirationList();
     renderRecycleList();
+});
+
+// Tab Switching
+document.querySelectorAll(".tab-btn").forEach((btn) => {
+    btn.addEventListener("click", () => {
+        const target = btn.dataset.tab;
+
+        // Update buttons
+        document.querySelectorAll(".tab-btn").forEach((b) => b.classList.remove("active"));
+        btn.classList.add("active");
+
+        // Update content
+        document.querySelectorAll(".tab-content").forEach((content) => {
+            content.classList.remove("active");
+            if (content.id === target) {
+                content.classList.add("active");
+            }
+        });
+    });
 });
 
 diagnosticsHeader.addEventListener("click", () => {
