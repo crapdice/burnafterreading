@@ -10,7 +10,6 @@ const defaultDurationRow = document.getElementById("defaultDurationRow");
 const recycleEnabled = document.getElementById("recycleEnabled");
 const recycleDays = document.getElementById("recycleDays");
 const recycleDurationRow = document.getElementById("recycleDurationRow");
-const autoSaveStatus = document.getElementById("autoSaveStatus");
 const runSweepBtn = document.getElementById("runSweep");
 const viewStatsBtn = document.getElementById("viewStats");
 const statsOutput = document.getElementById("statsOutput");
@@ -25,6 +24,15 @@ const saveBtn = document.getElementById("saveBtn");
 const cfgDefaultExp = document.getElementById("cfgDefaultExp");
 const cfgRecycle = document.getElementById("cfgRecycle");
 
+// Diagnostics Collapsible
+const diagnosticsHeader = document.getElementById("diagnosticsHeader");
+const diagnosticsContent = document.getElementById("diagnosticsContent");
+const diagnosticsIcon = document.getElementById("diagnosticsIcon");
+const diagnosticsStatusEl = document.getElementById("diagnosticsStatus");
+
+// Initialize diagnostics icon to collapsed state (since content starts hidden)
+diagnosticsIcon.classList.add("collapsed-icon");
+
 // ─── Status ─────────────────────────────────────────────────
 
 function showStatus(text, type = "success") {
@@ -34,15 +42,25 @@ function showStatus(text, type = "success") {
     setTimeout(() => statusEl.classList.add("hidden"), 3000);
 }
 
-let autoSaveTimer = null;
-function flashAutoSave() {
-    autoSaveStatus.textContent = "✓ Saved";
-    autoSaveStatus.classList.add("saved");
-    clearTimeout(autoSaveTimer);
-    autoSaveTimer = setTimeout(() => {
-        autoSaveStatus.textContent = "Settings auto-save";
-        autoSaveStatus.classList.remove("saved");
-    }, 2000);
+function showDiagnosticsStatus(text, type = "success") {
+    diagnosticsStatusEl.textContent = text;
+    diagnosticsStatusEl.className = `status ${type}`;
+    diagnosticsStatusEl.classList.remove("hidden");
+    setTimeout(() => diagnosticsStatusEl.classList.add("hidden"), 5000);
+}
+
+
+// ─── Animations ─────────────────────────────────────────────
+
+/**
+ * Triggers the 'ash-out' animation on an element (usually a table row)
+ * and then executes a callback (usually re-rendering the list).
+ */
+function emberizeRemoval(element, onComplete) {
+    if (!element) return onComplete();
+    element.classList.add("ash-out");
+    // Wait for the animation duration (match CSS .ash-out time)
+    setTimeout(onComplete, 450);
 }
 
 // ─── Time Formatting ────────────────────────────────────────
@@ -163,13 +181,17 @@ async function renderExpirationList(skipSweep = false) {
     // Wire cancel buttons.
     expirationListEl.querySelectorAll("[data-cancel-id]").forEach((btn) => {
         btn.addEventListener("click", async () => {
+            const row = btn.closest("tr");
             const bookmarkId = btn.dataset.cancelId;
-            await chrome.runtime.sendMessage({
-                type: "REMOVE_EXPIRATION",
-                bookmarkId,
+
+            emberizeRemoval(row, async () => {
+                await chrome.runtime.sendMessage({
+                    type: "REMOVE_EXPIRATION",
+                    bookmarkId,
+                });
+                showStatus("✓ Expiration cancelled.");
+                renderExpirationList();
             });
-            showStatus("✓ Expiration cancelled.");
-            renderExpirationList();
         });
     });
 }
@@ -230,38 +252,41 @@ async function renderRecycleList() {
     // Wire restore buttons.
     recycleListEl.querySelectorAll("[data-restore-id]").forEach((btn) => {
         btn.addEventListener("click", async () => {
+            const row = btn.closest("tr");
             const entryId = btn.dataset.restoreId;
             btn.disabled = true;
-            btn.textContent = "...";
 
-            const result = await chrome.runtime.sendMessage({
-                type: "RESTORE_FROM_RECYCLE",
-                entryId,
+            emberizeRemoval(row, async () => {
+                const result = await chrome.runtime.sendMessage({
+                    type: "RESTORE_FROM_RECYCLE",
+                    entryId,
+                });
+
+                if (result && result.success) {
+                    showStatus("✓ Bookmark restored.");
+                } else {
+                    showStatus("Failed to restore bookmark.", "error");
+                }
+                renderRecycleList();
             });
-
-            if (result && result.success) {
-                showStatus("✓ Bookmark restored.");
-            } else {
-                showStatus("Failed to restore bookmark.", "error");
-            }
-
-            renderRecycleList();
         });
     });
 
     // Wire individual delete buttons.
     recycleListEl.querySelectorAll("[data-delete-id]").forEach((btn) => {
         btn.addEventListener("click", async () => {
+            const row = btn.closest("tr");
             const entryId = btn.dataset.deleteId;
             btn.disabled = true;
 
-            await chrome.runtime.sendMessage({
-                type: "DELETE_FROM_RECYCLE",
-                entryId,
+            emberizeRemoval(row, async () => {
+                await chrome.runtime.sendMessage({
+                    type: "REMOVE_FROM_RECYCLE",
+                    entryId,
+                });
+                showStatus("✓ Entry permanently deleted.");
+                renderRecycleList();
             });
-
-            showStatus("✓ Entry permanently deleted.");
-            renderRecycleList();
         });
     });
 }
@@ -313,7 +338,7 @@ async function autoSave() {
     const current = result.settings || {};
     const merged = { ...current, ...payload };
     await chrome.storage.local.set({ settings: merged });
-    flashAutoSave();
+    showStatus("✓ Saved");
 }
 
 // ─── Toggle Field Visibility ────────────────────────────────
@@ -327,7 +352,7 @@ function toggleVisibility() {
 
 async function doRunSweep() {
     const result = await chrome.runtime.sendMessage({ type: "RUN_SWEEP" });
-    showStatus(
+    showDiagnosticsStatus(
         `Sweep complete — ${result.expiredCount} expired, ${result.recycledCount} recycled, ${result.deletedCount} deleted.`
     );
     renderExpirationList();
@@ -428,6 +453,11 @@ viewStatsBtn.addEventListener("click", viewStats);
 refreshListBtn.addEventListener("click", () => {
     renderExpirationList();
     renderRecycleList();
+});
+
+diagnosticsHeader.addEventListener("click", () => {
+    diagnosticsContent.classList.toggle("hidden");
+    diagnosticsIcon.classList.toggle("collapsed-icon");
 });
 
 bulkRestoreBtn.addEventListener("click", async () => {

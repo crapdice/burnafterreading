@@ -14,17 +14,16 @@
         <!-- ─── Header ─────────────────────────────────── -->
         <header class="top-bar">
             <div class="logo-group">
-                <img src="icons/bomb_48.png" alt="Burn After Reading" class="logo-icon" />
+                <img src="icons/bomb_128.png" alt="Burn After Reading" class="logo-icon" />
                 <div>
                     <h1>Burn After Reading</h1>
                     <span class="version">v0.1.0</span>
                 </div>
             </div>
-            <span id="autoSaveStatus" class="auto-save-status">Settings auto-save</span>
-            <button id="saveBtn" class="btn accent small">Save Settings</button>
+            <span id="status" class="status header-status hidden"></span>
+            <button id="saveBtn" class="btn accent">Save Settings</button>
         </header>
 
-        <div id="status" class="status hidden"></div>
 
         <!-- ─── Two-Column Grid ────────────────────────── -->
         <div class="grid">
@@ -81,13 +80,20 @@
                 </section>
 
                 <!-- Diagnostics -->
-                <section class="card">
-                    <h2>Diagnostics</h2>
-                    <div class="actions">
-                        <button id="runSweep" class="btn">Run Sweep Now</button>
-                        <button id="viewStats" class="btn secondary">View Stats</button>
+                <section class="card" id="diagnosticsCard">
+                    <div class="card-header toggle-header" id="diagnosticsHeader" style="cursor: pointer;">
+                        <h2>Diagnostics</h2>
+                        <span id="diagnosticsIcon" class="toggle-icon">▼</span>
                     </div>
-                    <pre id="statsOutput" class="stats hidden"></pre>
+                    <div id="diagnosticsContent" class="hidden" style="margin-top: 10px;">
+                        <div class="actions">
+                            <button id="runSweep" class="btn">Run Sweep Now</button>
+                            <button id="viewStats" class="btn secondary">View Stats</button>
+                        </div>
+                        <div id="diagnosticsStatus" class="status hidden" style="margin-top: 10px; margin-bottom: 0;">
+                        </div>
+                        <pre id="statsOutput" class="stats hidden"></pre>
+                    </div>
                 </section>
             </div>
 
@@ -111,9 +117,9 @@
                     <div class="card-header">
                         <h2>Recycle Queue</h2>
                         <div class="bulk-actions hidden" id="recycleBulkActions">
-                            <button id="bulkDelete" class="btn danger small"
+                            <button id="bulkDelete" class="btn secondary small"
                                 title="Permanently delete all recycled entries">✕ Delete All</button>
-                            <button id="bulkRestore" class="btn restore-btn small"
+                            <button id="bulkRestore" class="btn secondary small"
                                 title="Restore all recycled bookmarks">↩ Restore All</button>
                         </div>
                     </div>
