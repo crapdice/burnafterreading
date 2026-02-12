@@ -26,7 +26,7 @@ const SWEEP_INTERVAL_MINUTES = 0.5; // 30 seconds — Chrome MV3 minimum
 // ─── Context Menu Setup ─────────────────────────────────────
 
 const PRESET_LABELS = {
-    expire_1m: "⏱ Expire in 1 minute (TEST)",
+    expire_1m: "⏱ Expire in 1 minute",
     expire_1d: "Expire in 1 day",
     expire_3d: "Expire in 3 days",
     expire_7d: "Expire in 7 days",

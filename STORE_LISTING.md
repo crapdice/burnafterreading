@@ -17,17 +17,17 @@ We’ve all been there: you bookmark a technical article, a gift idea, or a docu
 **Burn After Reading** is the first privacy-first bookmark manager that automates your digital hygiene. It turns temporary links into self-destructing reminders, keeping your browser fast, organized, and focused.
 
 ### � Why you need it:
-- **Automatic Decluttering**: Stop manual cleanups. Set a timer, and the extension handles the rest.
-- **Peace of Mind**: Never worry about losing a link. If something expires by mistake, our metadata-only **Recycle Queue** lets you restore it with one click.
-- **Reduced Digital Anxiety**: A clean bookmarks bar leads to a clearer mind. Identify what's actually important vs. what's just "noise."
-- **Workflow Speed**: Use right-click presets (1 day, 1 week, etc.) to bake link-expiration into your existing browsing habits.
-- **100% Privacy**: No accounts, no cloud, no tracking. Your bookmarks are your business. Burn After Reading processes everything locally on your machine.
+- **Smart Safety Net**: Never worry about losing a link. Expired items move to a **Recycle Queue** first, allowing you to restore them with a single click before they are permanently purged.
+- **Context-Menu Integration**: Bake digital hygiene into your workflow. Right-click any page or link to set an expiration timer instantly—no need to open a separate dashboard.
+- **Bulk Productivity**: Manage your library at scale. One-click "Restore All" or "Delete All" functions in the Recycle Queue make periodic cleanup effortless.
+- **100% Private & Local**: Your bookmarks are your business. No accounts, no cloud, no tracking. Every operation is processed strictly on your local machine.
 
-### ✨ Core Features:
-- **Context-Aware**: Right-click any page or link to "Burn After Reading" in a preset duration.
-- **Flexible Settings**: Enable "Auto-Expire" to automatically set a 7-day timer on every new bookmark you create.
-- **Glassmorphic Dashboard**: A beautiful, modern interface to monitor your active timers and restore recently expired links.
-- **Zero Resource Impact**: Built with performant Vanilla JS to ensure your browser stays snappy.
+### ✨ Core Functional Features:
+- **Instant Expiration Presets**: Use right-click context menu shortcuts for 1 Day, 1 Week, or 1 Month "burns."
+- **Protected Recycling**: Items stay in an intermediate "Recycle" state for a configurable duration (up to 90 days) before permanent removal.
+- **Real-Time Status**: The extension popup immediately identifies if the current page has an active timer and allows for instant adjustment.
+- **Minimalist Dashboard**: Monitor all active timers and manage your Recycle Queue from a central, clean interface.
+- **Performance Optimized**: Built with pure Vanilla JS for zero impact on browser startup or page load speeds.
 
 ### 🛠 How it Works:
 1. Bookmark a page as you normally would.
