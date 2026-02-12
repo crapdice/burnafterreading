@@ -153,10 +153,15 @@ chrome.storage.onChanged.addListener((changes) => {
 
 chrome.runtime.onMessage.addListener((message, _sender, sendResponse) => {
     if (message.type === "ADD_EXPIRATION") {
-        addExpiration(message.bookmarkId, message.durationMs).then(() => {
-            sendResponse({ success: true });
-        });
-        return true; // async response
+        addExpiration(message.bookmarkId, message.durationMs)
+            .then(() => {
+                sendResponse({ success: true });
+            })
+            .catch((err) => {
+                console.error("ADD_EXPIRATION error:", err);
+                sendResponse({ success: false, error: err.message });
+            });
+        return true; // keeps port open for the above async calls
     }
 
     if (message.type === "RUN_SWEEP") {

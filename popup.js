@@ -13,19 +13,38 @@ const statusEl = document.getElementById("status");
 const presetsEl = document.getElementById("presets");
 const customBtn = document.getElementById("customBtn");
 const customDays = document.getElementById("customDays");
+const fuseEl = document.getElementById("fuse");
+const containerEl = document.querySelector(".glass-container");
 
 let activeBookmarkId = null;
 
-// ─── Status Feedback ────────────────────────────────────────
+// ─── UI Interactions ────────────────────────────────────────
 
 function showStatus(text, type = "info") {
     statusEl.textContent = text;
-    statusEl.className = `status ${type}`;
+    statusEl.className = `status-bubble ${type}`;
     statusEl.classList.remove("hidden");
 }
 
 function hideStatus() {
     statusEl.classList.add("hidden");
+}
+
+function triggerBurnEffects() {
+    // 1. Ignite the Fuse
+    if (fuseEl) {
+        fuseEl.classList.add("burning");
+    }
+
+    // 2. Disintegrate (Ash-Out) and Close
+    setTimeout(() => {
+        if (containerEl) {
+            containerEl.classList.add("ash-out");
+        }
+        setTimeout(() => {
+            window.close();
+        }, 450);
+    }, 1500); // Give user time to see success message and fuse
 }
 
 // ─── Resolve Active Tab's Bookmark ──────────────────────────
@@ -46,14 +65,14 @@ async function resolveBookmark() {
         tab.url.startsWith("chrome://") ||
         tab.url.startsWith("chrome-extension://")
     ) {
-        showStatus("Cannot expire browser internal pages.", "info");
+        showStatus("Browser internal page.", "info");
         return null;
     }
 
     const results = await chrome.bookmarks.search({ url: tab.url });
 
     if (results.length === 0) {
-        showStatus("This page is not bookmarked.", "info");
+        showStatus("Not bookmarked.", "info");
         return null;
     }
 
@@ -64,35 +83,46 @@ async function resolveBookmark() {
 
 async function setExpiration(durationMs) {
     if (!activeBookmarkId) {
-        showStatus("No bookmark to set expiration on.", "error");
+        showStatus("No bookmark found.", "error");
         return;
     }
 
     try {
-        await chrome.runtime.sendMessage({
+        const response = await chrome.runtime.sendMessage({
             type: "ADD_EXPIRATION",
             bookmarkId: activeBookmarkId,
             durationMs,
         });
 
-        const MS_PER_DAY = 86_400_000;
-        const MS_PER_HOUR = 3_600_000;
-        const MS_PER_MIN = 60_000;
-        let statusText;
-        if (durationMs >= MS_PER_DAY) {
-            const days = Math.round(durationMs / MS_PER_DAY);
-            statusText = `✓ Expires in ${days} day${days !== 1 ? "s" : ""}`;
-        } else if (durationMs >= MS_PER_HOUR) {
-            const hours = Math.round(durationMs / MS_PER_HOUR);
-            statusText = `✓ Expires in ${hours} hour${hours !== 1 ? "s" : ""}`;
+        if (response && response.success) {
+            const MS_PER_DAY = 86_400_000;
+            const MS_PER_HOUR = 3_600_000;
+            const MS_PER_MIN = 60_000;
+            let statusText;
+
+            if (durationMs >= MS_PER_DAY) {
+                const days = Math.round(durationMs / MS_PER_DAY);
+                statusText = `✓ Burning in ${days} day${days !== 1 ? "s" : ""}`;
+            } else if (durationMs >= MS_PER_HOUR) {
+                const hours = Math.round(durationMs / MS_PER_HOUR);
+                statusText = `✓ Burning in ${hours} hour${hours !== 1 ? "s" : ""}`;
+            } else {
+                const mins = Math.max(1, Math.round(durationMs / MS_PER_MIN));
+                statusText = `✓ Burning in ${mins} minute${mins !== 1 ? "s" : ""}`;
+            }
+
+            showStatus(statusText, "success");
+            triggerBurnEffects();
         } else {
-            const mins = Math.max(1, Math.round(durationMs / MS_PER_MIN));
-            statusText = `✓ Expires in ${mins} minute${mins !== 1 ? "s" : ""}`;
+            const errorMsg = (response && response.error) ? response.error : "Failed to set timer.";
+            showStatus(errorMsg, "error");
         }
-        showStatus(statusText, "success");
     } catch (err) {
-        showStatus("Failed to set expiration.", "error");
         console.error("Burn After Reading popup error:", err);
+        // Only show "Failed" if we haven't already shown a status (like "✓ Burning")
+        if (statusEl.classList.contains("hidden") || statusEl.classList.contains("info")) {
+            showStatus("Failed to set timer.", "error");
+        }
     }
 }
 
@@ -131,7 +161,6 @@ customDays.addEventListener("keydown", (e) => {
     activeBookmarkId = await resolveBookmark();
 
     if (activeBookmarkId) {
-        // Check if this bookmark already has an expiration.
         const expirations = (await chrome.runtime.sendMessage({
             type: "GET_EXPIRATIONS",
         })) || {};
@@ -148,31 +177,24 @@ customDays.addEventListener("keydown", (e) => {
                 let timeText;
                 if (remaining >= MS_PER_DAY) {
                     const days = Math.floor(remaining / MS_PER_DAY);
-                    const hours = Math.floor((remaining % MS_PER_DAY) / MS_PER_HOUR);
-                    timeText = `${days}d ${hours}h`;
+                    timeText = `${days}d left`;
                 } else if (remaining >= MS_PER_HOUR) {
                     const hours = Math.floor(remaining / MS_PER_HOUR);
-                    const mins = Math.floor((remaining % MS_PER_HOUR) / MS_PER_MIN);
-                    timeText = `${hours}h ${mins}m`;
-                } else if (remaining >= MS_PER_MIN) {
-                    const mins = Math.floor(remaining / MS_PER_MIN);
-                    timeText = `${mins}m`;
+                    timeText = `${hours}h left`;
                 } else {
-                    timeText = "less than 1 minute";
+                    const mins = Math.max(1, Math.floor(remaining / MS_PER_MIN));
+                    timeText = `${mins}m left`;
                 }
 
-                showStatus(`Active: expires in ${timeText}`, "info");
+                showStatus(`Pending: ${timeText}`, "info");
             } else {
-                // Already expired — trigger a sweep immediately instead of stalling.
-                showStatus("Expiring now…", "info");
+                showStatus("Burning now...", "info");
                 await chrome.runtime.sendMessage({ type: "RUN_SWEEP" });
-                // Bookmark should now be gone; re-check.
-                const results = await chrome.bookmarks.search({ url: (await chrome.tabs.query({ active: true, currentWindow: true }))[0]?.url });
+                const [tab] = await chrome.tabs.query({ active: true, currentWindow: true });
+                const results = await chrome.bookmarks.search({ url: tab?.url });
                 if (results.length === 0) {
-                    showStatus("✓ Bookmark has been expired.", "success");
+                    showStatus("✓ Burn sequence complete.", "success");
                     activeBookmarkId = null;
-                } else {
-                    showStatus("Expiration processed.", "info");
                 }
             }
         }

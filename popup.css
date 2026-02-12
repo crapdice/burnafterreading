@@ -5,57 +5,131 @@
 }
 
 body {
-  font-family: "Segoe UI", system-ui, -apple-system, sans-serif;
+  font-family: inherit;
   background: #1a1a2e;
+  /* Match the dark theme to eliminate white borders */
   color: #e0e0e0;
-  min-width: 280px;
-  max-width: 320px;
+  min-width: 320px;
+  overflow: hidden;
 }
 
-.container {
-  padding: 16px;
+/* ─── Glassmorphic Container ────────────────────── */
+
+.glass-container {
+  background: rgba(255, 255, 255, 0.03);
+  /* Lighter glass additive on top of body */
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+  border-bottom: 1px solid rgba(255, 255, 255, 0.05);
+  margin: 0;
+  /* Remove margin to fill the popup window exactly */
+  overflow: hidden;
+  /* Diffused Soft-Light Depth Shadow */
+  box-shadow:
+    0 4px 6px -1px rgba(0, 0, 0, 0.1),
+    0 10px 15px -3px rgba(0, 0, 0, 0.3),
+    0 20px 25px -5px rgba(0, 0, 0, 0.4);
 }
+
+.content-wrapper {
+  padding: 20px;
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+/* ─── Header ───────────────────────────────────── */
 
 header {
-  margin-bottom: 14px;
+  text-align: left;
+}
+
+.logo-group {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-bottom: 4px;
+}
+
+.small-logo {
+  width: 24px;
+  height: 24px;
 }
 
 h1 {
-  font-size: 16px;
+  font-size: 18px;
   font-weight: 700;
-  color: #e2b714;
-  letter-spacing: 0.5px;
+  background: linear-gradient(135deg, #e2b714 0%, #ff4d4d 100%);
+  -webkit-background-clip: text;
+  background-clip: text;
+  -webkit-text-fill-color: transparent;
+  letter-spacing: -0.01em;
 }
 
 .subtitle {
   font-size: 11px;
   color: #888;
-  margin-top: 2px;
+  font-weight: 500;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
 }
 
-/* ─── Status Bar ─────────────────────────────────── */
+/* ─── The Fuse ──────────────────────────────────── */
 
-.status {
-  padding: 8px 10px;
-  border-radius: 6px;
-  font-size: 12px;
-  margin-bottom: 12px;
-  transition: opacity 0.2s ease;
+.fuse-container {
+  height: 2px;
+  background: rgba(255, 255, 255, 0.05);
+  margin: 0 -20px;
+  /* Bleed into padding */
+  overflow: hidden;
 }
 
-.status.success {
-  background: rgba(40, 167, 69, 0.15);
+.fuse {
+  height: 100%;
+  width: 0%;
+  background: linear-gradient(90deg, #e2b714, #ff4d4d);
+  transition: width 2s linear;
+}
+
+.fuse.burning {
+  width: 100%;
+}
+
+/* ─── Status Bubble ────────────────────────────── */
+
+.status-bubble {
+  padding: 10px 14px;
+  border-radius: 10px;
+  font-size: 13px;
+  font-weight: 500;
+  animation: slideDown 0.3s ease;
+}
+
+@keyframes slideDown {
+  from {
+    opacity: 0;
+    transform: translateY(-5px);
+  }
+
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.status-bubble.success {
+  background: rgba(40, 167, 69, 0.1);
   color: #5ae080;
-  border: 1px solid rgba(40, 167, 69, 0.3);
+  border: 1px solid rgba(40, 167, 69, 0.2);
 }
 
-.status.error {
-  background: rgba(220, 53, 69, 0.15);
+.status-bubble.error {
+  background: rgba(220, 53, 69, 0.1);
   color: #ff6b7a;
-  border: 1px solid rgba(220, 53, 69, 0.3);
+  border: 1px solid rgba(220, 53, 69, 0.2);
 }
 
-.status.info {
+.status-bubble.info {
   background: rgba(226, 183, 20, 0.1);
   color: #e2b714;
   border: 1px solid rgba(226, 183, 20, 0.2);
@@ -65,102 +139,161 @@ h1 {
   display: none;
 }
 
-/* ─── Preset Buttons ─────────────────────────────── */
+/* ─── Action Grid (Tiles) ───────────────────────── */
 
-.presets {
+.action-grid {
   display: grid;
   grid-template-columns: 1fr 1fr;
-  gap: 8px;
-  margin-bottom: 14px;
+  gap: 1px;
+  /* The "etched" line look */
+  background: rgba(255, 255, 255, 0.05);
+  /* Color of the etched lines */
+  border-radius: 10px;
+  overflow: hidden;
+  border: 1px solid rgba(255, 255, 255, 0.05);
 }
 
-.preset-btn {
-  padding: 10px 0;
-  border: 1px solid #2d2d4a;
-  border-radius: 8px;
-  background: #16213e;
-  color: #d0d0d0;
-  font-size: 13px;
-  font-weight: 600;
+.tile-btn {
+  background: rgba(22, 33, 62, 0.6);
+  border: none;
+  padding: 14px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
   cursor: pointer;
-  transition: all 0.15s ease;
+  transition: all 0.2s cubic-bezier(0.4, 0, 0.2, 1);
+  position: relative;
+  overflow: hidden;
 }
 
-.preset-btn:hover {
-  background: #1f3060;
-  border-color: #e2b714;
+.tile-btn:hover {
+  background: rgba(31, 48, 96, 0.8);
+  /* Micro-Pulse Glow */
+  box-shadow: inset 0 0 15px rgba(226, 183, 20, 0.1);
+}
+
+.tile-btn:active {
+  transform: scale(0.96);
+  background: rgba(31, 48, 96, 1);
+}
+
+.tile-val {
+  font-size: 18px;
+  font-weight: 800;
   color: #fff;
-  transform: translateY(-1px);
+  line-height: 1;
 }
 
-.preset-btn:active {
-  transform: translateY(0);
-}
-
-.preset-btn.accent {
-  background: #e2b714;
-  color: #1a1a2e;
-  border-color: #e2b714;
-}
-
-.preset-btn.accent:hover {
-  background: #f0c830;
-}
-
-/* ─── Custom Input ───────────────────────────────── */
-
-.custom-section {
-  margin-bottom: 14px;
-}
-
-.custom-section label {
-  display: block;
-  font-size: 11px;
+.tile-unit {
+  font-size: 9px;
+  font-weight: 700;
   color: #888;
-  margin-bottom: 6px;
+  margin-top: 4px;
+  letter-spacing: 0.1em;
+}
+
+.tile-btn:hover .tile-unit {
+  color: #e2b714;
+}
+
+/* ─── Custom Set ───────────────────────────────── */
+
+.custom-set {
+  margin-top: 4px;
 }
 
 .custom-row {
   display: flex;
-  gap: 8px;
+  background: rgba(255, 255, 255, 0.03);
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  border-radius: 10px;
+  overflow: hidden;
 }
 
 .custom-row input {
   flex: 1;
-  padding: 8px 10px;
-  border: 1px solid #2d2d4a;
-  border-radius: 8px;
-  background: #16213e;
-  color: #e0e0e0;
-  font-size: 13px;
+  background: transparent;
+  border: none;
+  padding: 12px 14px;
+  color: #fff;
+  font-size: 14px;
+  font-weight: 500;
   outline: none;
-  transition: border-color 0.15s ease;
 }
 
-.custom-row input:focus {
-  border-color: #e2b714;
+.custom-row input::placeholder {
+  color: #555;
 }
 
-.custom-row button {
-  flex-shrink: 0;
-  padding: 8px 16px;
+.btn-burn {
+  background: linear-gradient(135deg, #e2b714 0%, #ff4d4d 100%);
+  border: none;
+  padding: 0 18px;
+  color: #1a1a2e;
+  font-size: 12px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  cursor: pointer;
+  transition: opacity 0.2s ease;
 }
 
-/* ─── Footer ─────────────────────────────────────── */
+.btn-burn:hover {
+  opacity: 0.9;
+}
+
+.btn-burn:active {
+  transform: scale(0.98);
+}
+
+/* ─── Footer ───────────────────────────────────── */
 
 footer {
   text-align: center;
-  padding-top: 10px;
-  border-top: 1px solid #2d2d4a;
 }
 
-footer a {
-  font-size: 11px;
-  color: #888;
+.settings-link {
+  font-size: 12px;
+  color: #666;
   text-decoration: none;
-  transition: color 0.15s ease;
+  font-weight: 500;
+  transition: color 0.2s ease;
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
 }
 
-footer a:hover {
+.settings-link:hover {
   color: #e2b714;
+}
+
+.settings-icon {
+  font-size: 14px;
+}
+
+/* Ash-Out Animation */
+.ash-out {
+  pointer-events: none;
+  animation: ashOut 0.45s cubic-bezier(0.55, 0, 1, 0.45) forwards;
+}
+
+@keyframes ashOut {
+  0% {
+    opacity: 1;
+    transform: scale(1);
+    filter: grayscale(0) blur(0);
+  }
+
+  50% {
+    opacity: 0.5;
+    transform: scale(0.98) translateY(2px);
+    filter: grayscale(0.5) blur(1px);
+  }
+
+  100% {
+    opacity: 0;
+    transform: scale(0.9) translateY(10px);
+    filter: grayscale(1) blur(4px);
+  }
 }

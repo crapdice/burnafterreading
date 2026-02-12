@@ -3,39 +3,60 @@
 
 <head>
   <meta charset="UTF-8">
-  <meta name="viewport" content="width=320">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Burn After Reading</title>
   <link rel="stylesheet" href="popup.css">
 </head>
 
 <body>
-  <div class="container">
-    <header>
-      <h1>Burn After Reading</h1>
-      <p class="subtitle">Set expiration on current tab's bookmark</p>
-    </header>
-
-    <div id="status" class="status hidden"></div>
-
-    <section id="presets" class="presets">
-      <button data-duration="60000" class="preset-btn accent">⏱ 1 Min</button>
-      <button data-duration="86400000" class="preset-btn">1 Day</button>
-      <button data-duration="259200000" class="preset-btn">3 Days</button>
-      <button data-duration="604800000" class="preset-btn">7 Days</button>
-      <button data-duration="2592000000" class="preset-btn">30 Days</button>
-    </section>
-
-    <section class="custom-section">
-      <label for="customDays">Custom (days):</label>
-      <div class="custom-row">
-        <input type="number" id="customDays" min="1" max="365" value="14" />
-        <button id="customBtn" class="preset-btn accent">Set</button>
+  <div class="glass-container">
+    <div class="content-wrapper">
+      <div class="fuse-container">
+        <div id="fuse" class="fuse"></div>
       </div>
-    </section>
+      <header>
+        <div class="logo-group">
+          <img src="icons/bomb_128.png" alt="Burn" class="small-logo" />
+          <h1>Burn After Reading</h1>
+        </div>
+        <p class="subtitle">Temporary Bookmark Manager</p>
+      </header>
 
-    <footer>
-      <a href="options.html" target="_blank" id="optionsLink">⚙ Settings</a>
-    </footer>
+      <div id="status" class="status-bubble hidden"></div>
+
+      <!-- Edge-to-Edge Action Tiles -->
+      <section id="presets" class="action-grid">
+        <button data-duration="60000" class="tile-btn">
+          <span class="tile-val">1</span>
+          <span class="tile-unit">MIN</span>
+        </button>
+        <button data-duration="86400000" class="tile-btn">
+          <span class="tile-val">1</span>
+          <span class="tile-unit">DAY</span>
+        </button>
+        <button data-duration="259200000" class="tile-btn">
+          <span class="tile-val">3</span>
+          <span class="tile-unit">DAYS</span>
+        </button>
+        <button data-duration="604800000" class="tile-btn">
+          <span class="tile-val">7</span>
+          <span class="tile-unit">DAYS</span>
+        </button>
+      </section>
+
+      <section class="custom-set">
+        <div class="custom-row">
+          <input type="number" id="customDays" min="1" max="365" value="14" placeholder="Days" />
+          <button id="customBtn" class="btn-burn">Set Burn</button>
+        </div>
+      </section>
+
+      <footer>
+        <a href="options.html" target="_blank" class="settings-link">
+          <span class="settings-icon">⚙</span> Settings
+        </a>
+      </footer>
+    </div>
   </div>
 
   <script src="popup.js" type="module"></script>
