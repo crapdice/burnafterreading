@@ -343,6 +343,10 @@ h2 {
     margin-top: 4px;
 }
 
+.expiry-table a {
+    color: #e2b714;
+}
+
 .expiry-table th {
     text-align: left;
     font-size: 10px;
@@ -376,7 +380,18 @@ h2 {
     white-space: nowrap;
 }
 
+.expiry-table .folder-cell {
+    max-width: 120px;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    cursor: default;
+    border-bottom: 1px dashed #444;
+}
 
+.expiry-table .folder-cell:hover {
+    color: #e2b714;
+}
 
 .expiry-table .time-cell {
     white-space: nowrap;

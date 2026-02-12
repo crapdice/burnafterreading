@@ -16,9 +16,11 @@ import {
     handleBookmarkCreated,
     handleBookmarkRemoved,
     isSweepInProgress,
+    skipAutoExpiration,
     BADGE_CLEAR_ALARM,
 } from "./lib/expiration.js";
 import { restoreFromRecycle } from "./lib/recycle.js";
+import { getOrCreateBurnFolder, invalidateFolderCache } from "./lib/folders.js";
 
 const ALARM_NAME = "expirySweep";
 const SWEEP_INTERVAL_MINUTES = 0.5; // 30 seconds — Chrome MV3 minimum
@@ -89,6 +91,7 @@ chrome.alarms.onAlarm.addListener(async (alarm) => {
 });
 
 // Context menu click → resolve bookmark by page URL, then add expiration.
+// If the page isn't bookmarked, auto-create one in the Bookmarks Bar.
 chrome.contextMenus.onClicked.addListener(async (info) => {
     const durationMs = PRESET_DURATIONS[info.menuItemId];
     if (!durationMs) return;
@@ -97,10 +100,38 @@ chrome.contextMenus.onClicked.addListener(async (info) => {
     const url = info.linkUrl || info.pageUrl;
     if (!url) return;
 
+    let bookmarkId;
     const results = await chrome.bookmarks.search({ url });
-    if (results.length === 0) return; // Page is not bookmarked — ignore.
 
-    await addExpiration(results[0].id, durationMs);
+    if (results.length > 0) {
+        bookmarkId = results[0].id;
+    } else {
+        // Auto-create bookmark in the "Burn After Reading" folder.
+        try {
+            // Resolve a title from the active tab if available.
+            let title = url;
+            try {
+                const [tab] = await chrome.tabs.query({ active: true, currentWindow: true });
+                if (tab && tab.title) title = tab.title;
+            } catch { /* fallback to URL */ }
+
+            const folderId = await getOrCreateBurnFolder();
+            const newBookmark = await chrome.bookmarks.create({
+                parentId: folderId,
+                title,
+                url,
+            });
+            bookmarkId = newBookmark.id;
+            // Prevent handleBookmarkCreated from setting a default
+            // expiration — we are about to set the user's chosen one.
+            skipAutoExpiration.add(bookmarkId);
+        } catch (err) {
+            console.error("Burn After Reading: context menu auto-bookmark failed", err);
+            return;
+        }
+    }
+
+    await addExpiration(bookmarkId, durationMs);
 });
 
 // Bookmark created → auto-expiration rule.
@@ -108,8 +139,14 @@ chrome.bookmarks.onCreated.addListener(async (id, bookmark) => {
     await handleBookmarkCreated(id, bookmark);
 });
 
-// Bookmark removed → cleanup orphaned metadata.
-chrome.bookmarks.onRemoved.addListener(async (id) => {
+// Bookmark removed → cleanup orphaned metadata + invalidate folder cache.
+chrome.bookmarks.onRemoved.addListener(async (id, removeInfo) => {
+    // If the deleted node was a folder directly under the Bookmarks Bar,
+    // it might be our "Burn After Reading" folder. Invalidate the cache
+    // so getOrCreateBurnFolder() re-creates it on the next call.
+    if (removeInfo.parentId === "1") {
+        invalidateFolderCache();
+    }
     await handleBookmarkRemoved(id);
 });
 
@@ -232,6 +269,11 @@ chrome.runtime.onMessage.addListener((message, _sender, sendResponse) => {
             sendResponse({ success: true });
         });
         return true;
+    }
+
+    if (message.type === "SKIP_AUTO_EXPIRATION") {
+        skipAutoExpiration.add(message.bookmarkId);
+        return false; // No async response needed.
     }
 
     return false;

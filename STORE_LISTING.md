@@ -17,7 +17,7 @@ We’ve all been there: you bookmark a technical article, a gift idea, or a docu
 **Burn After Reading** is the first privacy-first bookmark manager that automates your digital hygiene. It turns temporary links into self-destructing reminders, keeping your browser fast, organized, and focused.
 
 ### � Why you need it:
-- **Smart Safety Net**: Never worry about losing a link. Expired items move to a **Recycle Queue** first, allowing you to restore them with a single click before they are permanently purged.
+- **Smart Safety Net**: Never worry about losing a link. Expired items move to a **Recycle Queue** first, allowing you to restore them with a single click before they are permanently purged. basically, it "remembers" its home so it can return there if you change your mind.
 - **Context-Menu Integration**: Bake digital hygiene into your workflow. Right-click any page or link to set an expiration timer instantly—no need to open a separate dashboard.
 - **Bulk Productivity**: Manage your library at scale. One-click "Restore All" or "Delete All" functions in the Recycle Queue make periodic cleanup effortless.
 - **100% Private & Local**: Your bookmarks are your business. No accounts, no cloud, no tracking. Every operation is processed strictly on your local machine.

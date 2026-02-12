@@ -5,9 +5,11 @@
  *   1. Get the active tab's URL.
  *   2. Search bookmarks for that URL.
  *   3. If bookmarked → offer to set expiration.
- *   4. If not bookmarked → show info message.
+ *   4. If NOT bookmarked → auto-create a bookmark, then offer to set expiration.
  *   5. On preset click → send ADD_EXPIRATION message to background.
  */
+
+import { getOrCreateBurnFolder } from "./lib/folders.js";
 
 const statusEl = document.getElementById("status");
 const presetsEl = document.getElementById("presets");
@@ -26,9 +28,7 @@ function showStatus(text, type = "info") {
     statusEl.classList.remove("hidden");
 }
 
-function hideStatus() {
-    statusEl.classList.add("hidden");
-}
+
 
 function triggerBurnEffects() {
     // 1. Ignite the Fuse
@@ -47,9 +47,15 @@ function triggerBurnEffects() {
     }, 1500); // Give user time to see success message and fuse
 }
 
-// ─── Resolve Active Tab's Bookmark ──────────────────────────
+// ─── Resolve (or Create) Active Tab's Bookmark ─────────────
 
-async function resolveBookmark() {
+/**
+ * Finds the bookmark for the active tab. If none exists, auto-creates
+ * one in the Bookmarks Bar so the user can set an expiration in one click.
+ *
+ * @returns {{ id: string, autoCreated: boolean } | null}
+ */
+async function resolveOrCreateBookmark() {
     const [tab] = await chrome.tabs.query({
         active: true,
         currentWindow: true,
@@ -71,20 +77,44 @@ async function resolveBookmark() {
 
     const results = await chrome.bookmarks.search({ url: tab.url });
 
-    if (results.length === 0) {
-        showStatus("Not bookmarked.", "info");
-        return null;
+    if (results.length > 0) {
+        return { id: results[0].id, autoCreated: false };
     }
 
-    return results[0].id;
+    // ── Auto-Bookmark: save to the "Burn After Reading" folder ──
+    try {
+        const folderId = await getOrCreateBurnFolder();
+        const newBookmark = await chrome.bookmarks.create({
+            parentId: folderId,
+            title: tab.title || tab.url,
+            url: tab.url,
+        });
+        // Tell background to skip the default auto-expiration for this
+        // bookmark — we're about to set the user's chosen timer.
+        chrome.runtime.sendMessage({
+            type: "SKIP_AUTO_EXPIRATION",
+            bookmarkId: newBookmark.id,
+        });
+        return { id: newBookmark.id, autoCreated: true };
+    } catch (err) {
+        console.error("Burn After Reading: auto-bookmark failed", err);
+        showStatus("Could not create bookmark.", "error");
+        return null;
+    }
 }
 
 // ─── Send Expiration to Background ──────────────────────────
 
 async function setExpiration(durationMs) {
+    // If the popup loaded on a non-bookmarkable page, activeBookmarkId is null.
+    // Try one more time — the user may have bookmarked it after the popup opened.
     if (!activeBookmarkId) {
-        showStatus("No bookmark found.", "error");
-        return;
+        const result = await resolveOrCreateBookmark();
+        if (!result) {
+            showStatus("No bookmark found.", "error");
+            return;
+        }
+        activeBookmarkId = result.id;
     }
 
     try {
@@ -158,7 +188,12 @@ customDays.addEventListener("keydown", (e) => {
     // Clear any expiration badge when the user opens the popup.
     chrome.action.setBadgeText({ text: "" });
 
-    activeBookmarkId = await resolveBookmark();
+    const resolved = await resolveOrCreateBookmark();
+    activeBookmarkId = resolved ? resolved.id : null;
+
+    if (resolved && resolved.autoCreated) {
+        showStatus("Page saved — pick a timer.", "info");
+    }
 
     if (activeBookmarkId) {
         const expirations = (await chrome.runtime.sendMessage({

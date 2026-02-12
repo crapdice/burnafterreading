@@ -1,3 +1,5 @@
+import { saveSettings } from "./lib/storage.js";
+
 const MS_PER_DAY = 86_400_000;
 const MS_PER_HOUR = 3_600_000;
 const MS_PER_MIN = 60_000;
@@ -88,11 +90,27 @@ async function resolveBookmark(bookmarkId) {
         if (nodes.length === 0) return null;
         const node = nodes[0];
 
-        // Resolve parent folder name.
+        // Resolve parent folder name and full ancestor path.
+        // Chrome's root node IDs: "0" (absolute root), "1" (Bookmarks Bar),
+        // "2" (Other Bookmarks). We exclude these from the visible path.
+        const ROOT_IDS = new Set(["0", "1", "2"]);
         let folderName = "—";
+        let folderPath = "";
         try {
-            const parents = await chrome.bookmarks.get(node.parentId);
-            if (parents.length > 0) folderName = parents[0].title || "Root";
+            // Walk up the parent chain to build the full path.
+            const pathSegments = [];
+            let currentId = node.parentId;
+            while (currentId && !ROOT_IDS.has(currentId)) {
+                const parents = await chrome.bookmarks.get(currentId);
+                if (parents.length === 0) break;
+                const parent = parents[0];
+                pathSegments.unshift(parent.title || "Untitled Folder");
+                currentId = parent.parentId;
+            }
+            if (pathSegments.length > 0) {
+                folderName = pathSegments[pathSegments.length - 1];
+                folderPath = pathSegments.join(" › ");
+            }
         } catch {
             // Parent gone.
         }
@@ -101,6 +119,7 @@ async function resolveBookmark(bookmarkId) {
             title: node.title || node.url || "Untitled",
             url: node.url,
             folder: folderName,
+            folderPath: folderPath,
         };
     } catch {
         return null; // Bookmark deleted.
@@ -171,7 +190,7 @@ async function renderExpirationList(skipSweep = false) {
         html += `
             <tr>
                 <td class="title-cell" title="${escapeHtml(row.info.url || "")}">${title}</td>
-                <td>${folder}</td>
+                <td class="folder-cell" title="${escapeHtml(row.info.folderPath || folder)}">${folder}</td>
                 <td class="time-cell${urgentClass}">${formatTimeLeft(row.remaining)}</td>
                 <td><button class="btn danger" data-cancel-id="${row.id}">Cancel</button></td>
             </tr>`;
@@ -338,10 +357,7 @@ async function autoSave() {
         contextMenuEnabled: contextMenuEnabled.checked,
     };
 
-    const result = await chrome.storage.local.get("settings");
-    const current = result.settings || {};
-    const merged = { ...current, ...payload };
-    await chrome.storage.local.set({ settings: merged });
+    await saveSettings(payload);
     showStatus("✓ Saved");
 }
 
