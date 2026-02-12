@@ -43,6 +43,7 @@ All data lives in `chrome.storage.local` under these keys:
       "url": "https://example.com",
       "title": "Example Page",
       "originalParentId": "1",
+      "wasBurnFolder": false,
       "deleteAt": 1700005000000
     }
   }
@@ -121,10 +122,13 @@ burn-after-reading/
 |----------------------------------------|--------------------------------------------------------------|
 | Browser closed during timer            | Recovery sweep on `onStartup`                                |
 | User manually deletes bookmark         | `onRemoved` listener cleans up expiration metadata           |
-| User moves bookmark to another folder  | `onMoved` listener updates `originalParentId`                |
+| User moves bookmark to another folder  | `onMoved` listener updates stored parent ID                  |
+| Bookmark moved during active sweep     | Move is deferred and replayed after sweep completes          |
+| Bookmark removal fails during sweep    | Expiration kept active; sweep retries on next alarm tick     |
 | Bookmark ID becomes stale              | Sweep catches `chrome.bookmarks.get` failure, removes entry  |
 | Extension updated                      | `onInstalled` re-registers menus and runs sweep              |
 | Restore target folder deleted          | Falls back to Bookmarks Bar (ID "1")                         |
+| Burn folder bookmark restored after cleanup | Burn folder is recreated via `getOrCreateBurnFolder()`    |
 | Old recycleQueue format (pre-v0.2)     | Entries without url/title are purged on next sweep            |
 
 ---

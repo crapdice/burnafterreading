@@ -84,6 +84,7 @@ async function ensureAlarm() {
 chrome.alarms.onAlarm.addListener(async (alarm) => {
     if (alarm.name === ALARM_NAME) {
         await runSweep();
+        await processDeferredMoves();
     }
     if (alarm.name === BADGE_CLEAR_ALARM) {
         chrome.action.setBadgeText({ text: "" });
@@ -150,10 +151,26 @@ chrome.bookmarks.onRemoved.addListener(async (id, removeInfo) => {
     await handleBookmarkRemoved(id);
 });
 
-// Bookmark moved → update originalParentId if still tracked.
-// Skipped during sweep to prevent read-modify-write races on the expirations map.
+// Bookmark moved → update stored parentId if still tracked.
+// During sweep, moves are deferred and replayed after the sweep completes
+// to avoid read-modify-write races on the expirations map.
+const deferredMoves = [];
+
+async function processDeferredMoves() {
+    while (deferredMoves.length > 0) {
+        const { id, parentId } = deferredMoves.shift();
+        const expirations = await getExpirations();
+        const entry = expirations[id];
+        if (!entry) continue; // Expired during sweep — nothing to update.
+        await setExpiration(id, entry.expiresAt, parentId);
+    }
+}
+
 chrome.bookmarks.onMoved.addListener(async (id, moveInfo) => {
-    if (isSweepInProgress()) return;
+    if (isSweepInProgress()) {
+        deferredMoves.push({ id, parentId: moveInfo.parentId });
+        return;
+    }
 
     const expirations = await getExpirations();
     const entry = expirations[id];
@@ -170,6 +187,7 @@ chrome.runtime.onInstalled.addListener(async () => {
     await ensureAlarm();
     // Run an immediate sweep to catch anything missed.
     await runSweep();
+    await processDeferredMoves();
 });
 
 chrome.runtime.onStartup.addListener(async () => {
@@ -177,6 +195,7 @@ chrome.runtime.onStartup.addListener(async () => {
     await ensureAlarm();
     // Recovery sweep on browser restart.
     await runSweep();
+    await processDeferredMoves();
 });
 
 // Watch for context menu toggle.
