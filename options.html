@@ -29,6 +29,8 @@
         <nav class="tabs-nav">
             <button class="tab-btn active" data-tab="dashboard">Dashboard</button>
             <button class="tab-btn" data-tab="settings">Settings</button>
+            <button class="tab-btn" data-tab="utilities">Utilities</button>
+            <div class="tab-indicator" id="tabIndicator"></div>
         </nav>
 
         <!-- ─── Tab Content: Dashboard ─────────────────── -->
@@ -132,16 +134,65 @@
                             </div>
                         </dl>
                     </section>
+                </div>
+            </div>
+        </div>
+
+        <!-- ─── Tab Content: Utilities ─────────────────── -->
+        <div id="utilities" class="tab-content">
+            <div class="utilities-grid">
+                <div class="col-sidebar">
+                    <!-- Duplicate Finder Controls -->
+                    <section class="card">
+                        <div class="card-header">
+                            <h2>Duplicate Finder</h2>
+                        </div>
+                        <p class="help">Detect and remove identical bookmarks across all folders.</p>
+                        <button id="scanDuplicatesBtn" class="btn accent small full-width">🔍 Scan All
+                            Bookmarks</button>
+                    </section>
+
+                    <!-- Relic Hunter (Stale Discovery) -->
+                    <section class="card">
+                        <div class="card-header">
+                            <h2>Relic Hunter</h2>
+                        </div>
+                        <p class="help">Identifies bookmarks that haven't been visited from your browser's bookmarks in
+                            a long time.</p>
+                        <div class="form-group">
+                            <label for="staleThreshold">Staleness Threshold</label>
+                            <select id="staleThreshold" class="small full-width">
+                                <option value="30">Aggressive (30 Days)</option>
+                                <option value="90" selected>Standard (90 Days)</option>
+                                <option value="180">Relaxed (6 Months)</option>
+                                <option value="365">Deep Clean (1 Year)</option>
+                            </select>
+                        </div>
+                        <button id="scanStaleBtn" class="btn accent small full-width">🏹 Hunt for Relics</button>
+                    </section>
+
+                    <!-- Backup & Restore -->
+                    <section class="card">
+                        <div class="card-header">
+                            <h2>Backup</h2>
+                        </div>
+                        <p class="help">Export your bookmarks to an HTML file (Netscape format) that can be imported
+                            back into any browser.</p>
+                        <button id="backupBtn" class="btn secondary small full-width">💾 Export Bookmarks
+                            (HTML)</button>
+                    </section>
+
                     <!-- Diagnostics -->
                     <section class="card" id="diagnosticsCard">
                         <div class="card-header toggle-header" id="diagnosticsHeader" style="cursor: pointer;">
-                            <h2>Diagnostics</h2>
+                            <h2>Backend Diagnostics</h2>
                             <span id="diagnosticsIcon" class="toggle-icon">▼</span>
                         </div>
                         <div id="diagnosticsContent" class="hidden" style="margin-top: 10px;">
-                            <div class="actions">
-                                <button id="runSweep" class="btn secondary small">Run Sweep Now</button>
-                                <button id="viewStats" class="btn secondary small">View Stats</button>
+                            <p class="help">Internal state and maintenance tools.</p>
+                            <div class="actions vertical">
+                                <button id="runSweep" class="btn secondary small">Run Internal Sweep</button>
+                                <button id="viewStats" class="btn secondary small">View Raw Stats</button>
                             </div>
                             <div id="diagnosticsStatus" class="status hidden"
                                 style="margin-top: 10px; margin-bottom: 0;">
@@ -150,9 +201,57 @@
                         </div>
                     </section>
                 </div>
+
+                <div class="col-main">
+                    <!-- Duplicate Finder Results -->
+                    <section class="card results-card hidden" id="duplicateResultsCard">
+                        <div class="card-header">
+                            <h2>Duplicate Results</h2>
+                        </div>
+                        <div id="duplicateFinderResults">
+                            <div class="duplicate-summary">
+                                <span id="duplicateCountText">Found 0 duplicates.</span>
+                                <button id="deleteDuplicatesBtn" class="btn danger small">Delete All Duplicates</button>
+                            </div>
+                            <div id="duplicateGroupsList" class="duplicate-groups"></div>
+                        </div>
+                    </section>
+
+                    <!-- Relic Hunter Results -->
+                    <section class="card results-card hidden" id="staleResultsCard">
+                        <div class="card-header">
+                            <h2>Relic Hunting Results</h2>
+                        </div>
+                        <div id="staleResults">
+                            <div class="duplicate-summary">
+                                <span id="staleCountText">Found 0 relics.</span>
+                                <button id="recycleStaleBtn" class="btn danger small">Recycle All Relics</button>
+                            </div>
+                            <div id="staleGroupsList" class="duplicate-groups"></div>
+                        </div>
+                    </section>
+                </div>
             </div>
         </div>
+        <footer class="app-footer">
+            <div class="footer-content">
+                <div class="footer-brand">
+                    <span class="ember-dot"></span>
+                    Burn After Reading
+                </div>
+                <p class="footer-motto">Everything eventually returns to ash. Keep your digital life fresh.</p>
+                <div class="footer-links">
+                    <span>Privacy First</span>
+                    <span class="sep">•</span>
+                    <span>Local Scan Only</span>
+                    <span class="sep">•</span>
+                    <span>v0.1.0</span>
+                </div>
+            </div>
+        </footer>
     </div>
+
+
 
     <script src="options.js" type="module"></script>
 </body>
