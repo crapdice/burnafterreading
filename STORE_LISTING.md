@@ -16,7 +16,7 @@ We’ve all been there: you bookmark a technical article, a gift idea, or a docu
 
 **Burn After Reading** is the first privacy-first bookmark manager that automates your digital hygiene. It turns temporary links into self-destructing reminders, keeping your browser fast, organized, and focused.
 
-### � Why you need it:
+### 🔥 Why you need it:
 - **Smart Safety Net**: Never worry about losing a link. Expired items move to a **Recycle Queue** first, allowing you to restore them with a single click before they are permanently purged. basically, it "remembers" its home so it can return there if you change your mind.
 - **Context-Menu Integration**: Bake digital hygiene into your workflow. Right-click any page or link to set an expiration timer instantly—no need to open a separate dashboard.
 - **Bulk Productivity**: Manage your library at scale. One-click "Restore All" or "Delete All" functions in the Recycle Queue make periodic cleanup effortless.
@@ -43,7 +43,7 @@ When prompted by the Chrome Web Store review team, use these justifications:
 
 **Permissions**:
 - `bookmarks`: Required to read, move, and remove bookmark items as part of the expiration workflow.
-- `storage`: Required to read, move, and remove bookmark items as part of the expiration workflow.  
+- `storage`: Required to persist expiration timers, user settings, and recycle queue data locally.  
 - `alarms`: Required to wake the background service worker to perform the periodic cleanup (sweep) of expired items.
 - `contextMenus`: Required to provide the right-click "Burn After Reading" shortcut for faster expiration setting.
 - `activeTab`: Used ONLY to resolve the bookmark of the currently focused tab when the user opens the extension popup.
@@ -64,4 +64,4 @@ When prompted by the Chrome Web Store review team, use these justifications:
 - [ ] **Icon (128x128)**: Provided in `/icons/bomb_128.png`.
 - [ ] **Screenshot 1 (1280x800)**: Capture the main Options page showing active expirations.
 - [ ] **Screenshot 2 (1280x800)**: Capture the Popup window while on a bookmarked page.
-- [ ] **Small Promo Tile (440x280)**: Design a simple tile with the logo and "Temporary Bookmarks".
+- [ ] **Small Promo Tile (440x280)**: Design a simple tile with the logo and "Self-Destructing Bookmarks".

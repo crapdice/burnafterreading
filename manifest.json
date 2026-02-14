@@ -2,7 +2,7 @@
   "manifest_version": 3,
   "name": "Burn After Reading",
   "short_name": "BurnAfter",
-  "description": "Set expiration timers on bookmarks with optional recycle period.",
+  "description": "Declutter your browser automatically. Set self-destruct timers on temporary bookmarks so they vanish when you're done.",
   "offline_enabled": true,
   "version": "0.1.0",
   "permissions": [
@@ -26,7 +26,10 @@
       "128": "icons/bomb_128.png"
     }
   },
-  "options_page": "options.html",
+  "options_ui": {
+    "page": "options.html",
+    "open_in_tab": true
+  },
   "icons": {
     "16": "icons/bomb_16.png",
     "32": "icons/bomb_32.png",
