@@ -5,12 +5,16 @@ import { generateBackupHtml } from "./lib/backup.js";
 import {
     MS_PER_DAY,
     MS_PER_HOUR,
-    MS_PER_MIN,
-    formatTimeLeft,
     escapeHtml,
-    getPath,
     resolveBookmark,
 } from "./lib/utils.js";
+import {
+    buildExpirationTableHtml,
+    buildRecycleTableHtml,
+    buildDuplicateGroupsHtml,
+    buildStaleGroupsHtml,
+    buildConfigReadout,
+} from "./lib/render.js";
 
 // ─── DOM refs ───────────────────────────────────────────────
 
@@ -127,9 +131,6 @@ function emberizeRemoval(element, onComplete) {
     setTimeout(onComplete, 450);
 }
 
-// ─── Time Formatting & Bookmark Resolution ─────────────────
-// Imported from lib/utils.js: formatTimeLeft, escapeHtml, getPath, resolveBookmark
-
 // ─── Render Active Expirations ──────────────────────────────
 
 async function renderExpirationList(skipSweep = false) {
@@ -172,36 +173,8 @@ async function renderExpirationList(skipSweep = false) {
         })
     );
 
-    let html = `
-        <table class="expiry-table">
-            <thead>
-                <tr>
-                    <th>Bookmark</th>
-                    <th>Folder</th>
-                    <th>Expires In</th>
-                    <th></th>
-                </tr>
-            </thead>
-            <tbody>`;
-
-    for (const row of rows) {
-        if (!row.info) continue; // Bookmark was deleted.
-
-        const urgentClass = row.remaining < MS_PER_HOUR ? " urgent" : "";
-        const title = escapeHtml(row.info.title);
-        const folder = escapeHtml(row.info.folder);
-
-        html += `
-            <tr>
-                <td class="title-cell" title="${escapeHtml(row.info.url || "")}">${title}</td>
-                <td class="folder-cell" title="${escapeHtml(row.info.folderPath || folder)}">${folder}</td>
-                <td class="time-cell${urgentClass}">${formatTimeLeft(row.remaining)}</td>
-                <td><button class="btn danger" data-cancel-id="${row.id}">Cancel</button></td>
-            </tr>`;
-    }
-
-    html += "</tbody></table>";
-    expirationListEl.innerHTML = html;
+    // Delegate HTML generation to the render module.
+    expirationListEl.innerHTML = buildExpirationTableHtml(rows);
 
     // Wire cancel buttons.
     expirationListEl.querySelectorAll("[data-cancel-id]").forEach((btn) => {
@@ -243,36 +216,8 @@ async function renderRecycleList() {
     const now = Date.now();
     entries.sort((a, b) => a[1].deleteAt - b[1].deleteAt);
 
-    let html = `
-        <table class="expiry-table">
-            <thead>
-                <tr>
-                    <th>Bookmark</th>
-                    <th>Purged In</th>
-                    <th></th>
-                </tr>
-            </thead>
-            <tbody>`;
-
-    for (const [entryId, entry] of entries) {
-        const remaining = entry.deleteAt - now;
-        const title = entry.title ? escapeHtml(entry.title) : '<em style="color:#555">Untitled</em>';
-        const urgentClass = remaining < MS_PER_HOUR ? " urgent" : "";
-        const urlAttr = entry.url ? ` title="${escapeHtml(entry.url)}"` : "";
-
-        html += `
-            <tr>
-                <td class="title-cell"${urlAttr}><a rel="noopener" target="_blank" href="${entry.url}">${title}</a></td>
-                <td class="time-cell${urgentClass}">${formatTimeLeft(remaining)}</td>
-                <td class="action-cell">
-                    <button class="btn danger small" data-delete-id="${entryId}" title="Delete permanently">✕</button>
-                    <button class="btn restore-btn" data-restore-id="${entryId}">Restore</button>
-                </td>
-            </tr>`;
-    }
-
-    html += "</tbody></table>";
-    recycleListEl.innerHTML = html;
+    // Delegate HTML generation to the render module.
+    recycleListEl.innerHTML = buildRecycleTableHtml(entries, now);
 
     // Wire restore buttons.
     recycleListEl.querySelectorAll("[data-restore-id]").forEach((btn) => {
@@ -315,9 +260,6 @@ async function renderRecycleList() {
         });
     });
 }
-
-// ─── Helpers ────────────────────────────────────────────────
-// escapeHtml imported from lib/utils.js
 
 // ─── Load Settings ──────────────────────────────────────────
 
@@ -437,36 +379,8 @@ async function doScanDuplicates() {
     const totalDuplicates = groups.reduce((acc, g) => acc + g.duplicates.length, 0);
     duplicateCountText.textContent = `Found ${totalDuplicates} duplicate${totalDuplicates !== 1 ? 's' : ''} in ${groups.length} group${groups.length !== 1 ? 's' : ''}.`;
 
-    // Render groups
-    let html = "";
-    for (const group of groups) {
-        // Use group.url (the original raw URL) as the header
-        html += `
-            <div class="duplicate-group">
-                <div class="duplicate-group-header" title="${escapeHtml(group.url)}">${escapeHtml(group.url)}</div>
-                <div class="duplicate-items">
-                    <div class="duplicate-item" title="${escapeHtml(group.original.title)}">
-                        <span class="dup-item-content">
-                            <span class="master-badge">KEEP</span>
-                            <span class="path">${escapeHtml(group.original.folderPath)}</span>
-                            <span class="title">${escapeHtml(group.original.title || 'Untitled')}</span>
-                        </span>
-                    </div>`;
-
-        for (const dup of group.duplicates) {
-            html += `
-                    <div class="duplicate-item" title="${escapeHtml(dup.title)}">
-                        <span class="dup-item-content">
-                            <span class="duplicate-badge">REMOVE</span>
-                            <span class="path">${escapeHtml(dup.folderPath)}</span>
-                            <span class="title">${escapeHtml(dup.title || 'Untitled')}</span>
-                        </span>
-                    </div>`;
-        }
-
-        html += `</div></div>`;
-    }
-    duplicateGroupsList.innerHTML = html;
+    // Delegate HTML generation to the render module.
+    duplicateGroupsList.innerHTML = buildDuplicateGroupsHtml(groups);
 
     // Store the IDs for deletion
     const allDuplicateIds = groups.flatMap(g => g.duplicates.map(d => d.id));
@@ -513,38 +427,8 @@ async function doScanStale() {
     const totalRelics = tiers.reduce((acc, t) => acc + t.items.length, 0);
     staleCountText.textContent = `Found ${totalRelics} relic${totalRelics !== 1 ? 's' : ''}.`;
 
-    let html = "";
-    for (const tier of tiers) {
-        html += `
-            <div class="duplicate-group">
-                <div class="duplicate-group-header">${escapeHtml(tier.label)}</div>
-                <div class="duplicate-items">`;
-
-        for (const item of tier.items) {
-            const path = await getPath(item.parentId);
-            const daysOld = Math.floor(item.ageMs / MS_PER_DAY);
-            const dateStr = new Date(item.interactionTime).toLocaleDateString(undefined, {
-                year: 'numeric',
-                month: 'short',
-                day: 'numeric'
-            });
-
-            html += `
-                <div class="duplicate-item" id="relic-${item.id}">
-                    <span class="dup-item-content">
-                        <a href="${escapeHtml(item.url)}" target="_blank" class="relic-link" title="Open Bookmark">🔗</a>
-                        <span class="path" title="${escapeHtml(path)}">${escapeHtml(path)}</span>
-                        <span class="title" title="${escapeHtml(item.title)}">${escapeHtml(item.title || 'Untitled')}</span>
-                        <span class="meta" title="${daysOld}d inactive">${dateStr}</span>
-                    </span>
-                    <div class="item-actions">
-                        <button class="btn accent tiny pin-btn" data-id="${item.id}" title="Never suggest this again">Keep</button>
-                    </div>
-                </div>`;
-        }
-        html += `</div></div>`;
-    }
-    staleGroupsList.innerHTML = html;
+    // Delegate HTML generation to the render module.
+    staleGroupsList.innerHTML = await buildStaleGroupsHtml(tiers);
 
     // Pin/Ignore event
     staleGroupsList.querySelectorAll(".pin-btn").forEach(btn => {
@@ -584,29 +468,11 @@ async function doScanStale() {
  */
 async function renderConfigReadout() {
     const settings = await chrome.runtime.sendMessage({ type: "GET_SETTINGS" });
+    const readout = buildConfigReadout(settings);
 
-    // Default Expiration
-    if (settings.defaultExpirationEnabled) {
-        const days = Math.round(settings.defaultDurationMs / MS_PER_DAY);
-        cfgDefaultExp.innerHTML = `<span class="cfg-on">ON</span> — ${days} day${days !== 1 ? "s" : ""}`;
-    } else {
-        cfgDefaultExp.innerHTML = `<span class="cfg-off">OFF</span>`;
-    }
-
-    // Recycle Folder
-    if (settings.recycleEnabled) {
-        const days = Math.round(settings.recycleDurationMs / MS_PER_DAY);
-        cfgRecycle.innerHTML = `<span class="cfg-on">ON</span> — bookmarks burn in ${days} day${days !== 1 ? "s" : ""}`;
-    } else {
-        cfgRecycle.innerHTML = `<span class="cfg-off">OFF</span>`;
-    }
-
-    // Context Menu
-    if (settings.contextMenuEnabled !== false) {
-        cfgContextMenu.innerHTML = `<span class="cfg-on">ON</span>`;
-    } else {
-        cfgContextMenu.innerHTML = `<span class="cfg-off">OFF</span>`;
-    }
+    cfgDefaultExp.innerHTML = readout.defaultExp;
+    cfgRecycle.innerHTML = readout.recycle;
+    cfgContextMenu.innerHTML = readout.contextMenu;
 }
 
 // Update config readout whenever storage changes.
@@ -735,5 +601,3 @@ setTimeout(() => {
     const activeBtn = document.querySelector(".tab-btn.active");
     updateTabIndicator(activeBtn);
 }, 100);
-
-
