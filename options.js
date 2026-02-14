@@ -103,7 +103,7 @@ backupBtn.addEventListener("click", async () => {
 
 function showStatus(text, type = "success") {
     // Add a checkmark if it's a success toast
-    const prefix = type === "success" ? "✓ " : "";
+    const prefix = type === "success" ? "" : "";
     statusEl.textContent = prefix + text;
     statusEl.className = `status header-status ${type}`; // Maintain header-status for positioning
     statusEl.classList.remove("hidden");
