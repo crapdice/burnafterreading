@@ -10,6 +10,7 @@
  */
 
 import { getOrCreateBurnFolder } from "./lib/folders.js";
+import { formatDurationLabel, formatRemainingLabel, MS_PER_DAY } from "./lib/utils.js";
 
 const statusEl = document.getElementById("status");
 const presetsEl = document.getElementById("presets");
@@ -125,23 +126,7 @@ async function setExpiration(durationMs) {
         });
 
         if (response && response.success) {
-            const MS_PER_DAY = 86_400_000;
-            const MS_PER_HOUR = 3_600_000;
-            const MS_PER_MIN = 60_000;
-            let statusText;
-
-            if (durationMs >= MS_PER_DAY) {
-                const days = Math.round(durationMs / MS_PER_DAY);
-                statusText = `✓ Burning in ${days} day${days !== 1 ? "s" : ""}`;
-            } else if (durationMs >= MS_PER_HOUR) {
-                const hours = Math.round(durationMs / MS_PER_HOUR);
-                statusText = `✓ Burning in ${hours} hour${hours !== 1 ? "s" : ""}`;
-            } else {
-                const mins = Math.max(1, Math.round(durationMs / MS_PER_MIN));
-                statusText = `✓ Burning in ${mins} minute${mins !== 1 ? "s" : ""}`;
-            }
-
-            showStatus(statusText, "success");
+            showStatus(`✓ Burning in ${formatDurationLabel(durationMs)}`, "success");
             triggerBurnEffects();
         } else {
             const errorMsg = (response && response.error) ? response.error : "Failed to set timer.";
@@ -174,7 +159,7 @@ customBtn.addEventListener("click", () => {
         showStatus("Enter 1–365 days.", "error");
         return;
     }
-    setExpiration(days * 86_400_000);
+    setExpiration(days * MS_PER_DAY);
 });
 
 // Enter key in custom input.
@@ -205,23 +190,7 @@ customDays.addEventListener("keydown", (e) => {
             const remaining = exp.expiresAt - Date.now();
 
             if (remaining > 0) {
-                const MS_PER_DAY = 86_400_000;
-                const MS_PER_HOUR = 3_600_000;
-                const MS_PER_MIN = 60_000;
-
-                let timeText;
-                if (remaining >= MS_PER_DAY) {
-                    const days = Math.floor(remaining / MS_PER_DAY);
-                    timeText = `${days}d left`;
-                } else if (remaining >= MS_PER_HOUR) {
-                    const hours = Math.floor(remaining / MS_PER_HOUR);
-                    timeText = `${hours}h left`;
-                } else {
-                    const mins = Math.max(1, Math.floor(remaining / MS_PER_MIN));
-                    timeText = `${mins}m left`;
-                }
-
-                showStatus(`Pending: ${timeText}`, "info");
+                showStatus(`Pending: ${formatRemainingLabel(remaining)}`, "info");
             } else {
                 showStatus("Burning now...", "info");
                 await chrome.runtime.sendMessage({ type: "RUN_SWEEP" });

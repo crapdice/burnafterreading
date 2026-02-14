@@ -2,10 +2,15 @@ import { saveSettings } from "./lib/storage.js";
 import { findDuplicates, deleteBookmarks } from "./lib/duplicates.js";
 import { findStaleBookmarks, ignoreRelic, getIgnoredIds } from "./lib/stale.js";
 import { generateBackupHtml } from "./lib/backup.js";
-
-const MS_PER_DAY = 86_400_000;
-const MS_PER_HOUR = 3_600_000;
-const MS_PER_MIN = 60_000;
+import {
+    MS_PER_DAY,
+    MS_PER_HOUR,
+    MS_PER_MIN,
+    formatTimeLeft,
+    escapeHtml,
+    getPath,
+    resolveBookmark,
+} from "./lib/utils.js";
 
 // ─── DOM refs ───────────────────────────────────────────────
 
@@ -122,61 +127,8 @@ function emberizeRemoval(element, onComplete) {
     setTimeout(onComplete, 450);
 }
 
-// ─── Time Formatting ────────────────────────────────────────
-
-function formatTimeLeft(ms) {
-    if (ms <= 0) return "Expired";
-
-    const days = Math.floor(ms / MS_PER_DAY);
-    const hours = Math.floor((ms % MS_PER_DAY) / MS_PER_HOUR);
-    const mins = Math.floor((ms % MS_PER_HOUR) / MS_PER_MIN);
-
-    if (days > 0) return `${days}d ${hours}h`;
-    if (hours > 0) return `${hours}h ${mins}m`;
-    if (mins > 0) return `${mins}m`;
-    return "< 1m";
-}
-
-// ─── Resolve Bookmark Info ──────────────────────────────────
-
-async function getPath(nodeId) {
-    const ROOT_IDS = new Set(["0", "1", "2"]);
-    const segments = [];
-    let currentId = nodeId;
-    while (currentId && !ROOT_IDS.has(currentId)) {
-        try {
-            const nodes = await chrome.bookmarks.get(currentId);
-            if (nodes.length === 0) break;
-            segments.unshift(nodes[0].title || "Untitled Folder");
-            currentId = nodes[0].parentId;
-        } catch {
-            break;
-        }
-    }
-    return segments.join(" › ") || "Root";
-}
-
-async function resolveBookmark(bookmarkId) {
-    try {
-        const nodes = await chrome.bookmarks.get(bookmarkId);
-        if (nodes.length === 0) return null;
-        const node = nodes[0];
-
-        // Resolve parent folder name and full ancestor path.
-        // Chrome's root node IDs: "0" (absolute root), "1" (Bookmarks Bar),
-        // "2" (Other Bookmarks). We exclude these from the visible path.
-        const path = await getPath(node.parentId);
-
-        return {
-            title: node.title || node.url || "Untitled",
-            url: node.url,
-            folder: path.split(" › ").pop() || "—",
-            folderPath: path,
-        };
-    } catch {
-        return null; // Bookmark deleted.
-    }
-}
+// ─── Time Formatting & Bookmark Resolution ─────────────────
+// Imported from lib/utils.js: formatTimeLeft, escapeHtml, getPath, resolveBookmark
 
 // ─── Render Active Expirations ──────────────────────────────
 
@@ -365,13 +317,7 @@ async function renderRecycleList() {
 }
 
 // ─── Helpers ────────────────────────────────────────────────
-
-function escapeHtml(str) {
-    if (!str) return "";
-    const div = document.createElement("div");
-    div.textContent = str;
-    return div.innerHTML;
-}
+// escapeHtml imported from lib/utils.js
 
 // ─── Load Settings ──────────────────────────────────────────
 
