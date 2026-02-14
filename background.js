@@ -19,7 +19,7 @@ import {
     skipAutoExpiration,
     BADGE_CLEAR_ALARM,
 } from "./lib/expiration.js";
-import { restoreFromRecycle } from "./lib/recycle.js";
+import { restoreFromRecycle, moveToRecycle } from "./lib/recycle.js";
 import { getOrCreateBurnFolder, invalidateFolderCache } from "./lib/folders.js";
 
 const ALARM_NAME = "expirySweep";
@@ -290,9 +290,18 @@ chrome.runtime.onMessage.addListener((message, _sender, sendResponse) => {
         return true;
     }
 
+    if (message.type === "MOVE_TO_RECYCLE") {
+        (async () => {
+            const settings = await getSettings();
+            const result = await moveToRecycle(message.bookmarkId, settings.recycleDurationMs);
+            sendResponse({ success: result });
+        })();
+        return true;
+    }
+
     if (message.type === "SKIP_AUTO_EXPIRATION") {
         skipAutoExpiration.add(message.bookmarkId);
-        return false; // No async response needed.
+        return false;
     }
 
     return false;

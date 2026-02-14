@@ -127,7 +127,6 @@ function showDiagnosticsStatus(text, type = "success") {
 function emberizeRemoval(element, onComplete) {
     if (!element) return onComplete();
     element.classList.add("ash-out");
-    // Wait for the animation duration (match CSS .ash-out time)
     setTimeout(onComplete, 450);
 }
 
@@ -339,9 +338,8 @@ async function viewStats() {
     }
 
     const lines = [
-        `Active expirations:  ${activeCount} `,
-        `In recycle queue:    ${recycleCount} `,
-        `Deferred moves:      ${(await chrome.storage.local.get("deferredMoves")).deferredMoves?.length || 0}`
+        `Active expirations:  ${activeCount}`,
+        `In recycle queue:    ${recycleCount}`,
     ];
 
     if (nextExpiry < Infinity) {
