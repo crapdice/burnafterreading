@@ -20,6 +20,19 @@ $Include = @(
     "icons"
 )
 
+# Explicitly exclude metadata and local skills from the production zip
+$Exclude = @(
+    "assets",
+    "skills",
+    "promotional-assets",
+    "ARCHITECTURE.md",
+    "FEATURES.md",
+    "STORE_LISTING.md",
+    "PRIVACY.md",
+    ".gitignore",
+    ".git"
+)
+
 # Clean up old zip if it exists
 if (Test-Path $ZipName) {
     Remove-Item $ZipName

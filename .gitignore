@@ -16,3 +16,6 @@ Thumbs.db
 _agents/
 _agent/
 .cursorrules
+
+# Project Skills (Whitelist)
+!skills/
