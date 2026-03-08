@@ -1,0 +1,18 @@
+# Build artifacts
+*.zip
+dist_staging/
+New folder/
+
+# IDE and System Files
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db
+
+# Agent/Environment Files
+.gemini/
+.agents/
+.agent/
+_agents/
+_agent/
+.cursorrules

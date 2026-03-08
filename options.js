@@ -368,12 +368,21 @@ async function doScanDuplicates() {
     scanDuplicatesBtn.textContent = "🔍 Scan All Bookmarks";
 
     if (groups.length === 0) {
-        duplicateFinderResults.classList.add("hidden");
-        showStatus("No duplicates found!");
+        duplicateFinderResults.classList.remove("hidden");
+        duplicateCountText.textContent = "No duplicates found.";
+        deleteDuplicatesBtn.classList.add("hidden");
+
+        duplicateGroupsList.innerHTML = `
+            <div class="placeholder-content">
+                <img src="icons/bomb_128.png" style="width: 128px; height: 128px; opacity: 0.2; filter: grayscale(1); margin-bottom: 20px;" />
+                <p>No duplicates detected.</p>
+            </div>
+        `;
         return;
     }
 
     duplicateFinderResults.classList.remove("hidden");
+    deleteDuplicatesBtn.classList.remove("hidden");
     const totalDuplicates = groups.reduce((acc, g) => acc + g.duplicates.length, 0);
     duplicateCountText.textContent = `Found ${totalDuplicates} duplicate${totalDuplicates !== 1 ? 's' : ''} in ${groups.length} group${groups.length !== 1 ? 's' : ''}.`;
 
